@@ -7,6 +7,7 @@ use App\Http\Controllers\Vendor\RegisterController;
 use App\Http\Controllers\VendorController;
 use App\Http\Controllers\Vendor\DashboardController as VendorDashboardController;
 use App\Http\Controllers\Vendor\ProfilController as VendorProfilController;
+use App\Http\Controllers\PortofolioController;
 
 /*
 |--------------------------------------------------------------------------
