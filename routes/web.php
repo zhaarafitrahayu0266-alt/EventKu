@@ -75,3 +75,15 @@ Route::post('/keluar', [LoginController::class, 'keluar'])->middleware('auth')->
 |     // route dashboard vendor (jangan menimpa /vendor/register di atas)
 | });
 */
+Route::middleware('auth')->group(function () {
+    Route::get('/vendor/portofolio', [PortofolioController::class, 'index'])->name('portofolio.index');
+    Route::post('/vendor/portofolio', [PortofolioController::class, 'store'])->name('portofolio.store');
+    Route::delete('/vendor/portofolio/{portofolio}', [PortofolioController::class, 'destroy'])->name('portofolio.destroy');
+});
+
+// Kalender ketersediaan (vendor, pengecekan login ada di controller)
+Route::get('/vendor/kalender', [\App\Http\Controllers\Vendor\KalenderController::class, 'index'])->name('kalender.index');
+Route::post('/vendor/kalender/toggle', [\App\Http\Controllers\Vendor\KalenderController::class, 'toggle'])->name('kalender.toggle');
+
+// Kalender ketersediaan (publik, hanya baca)
+Route::get('/vendors/{id}/kalender', [\App\Http\Controllers\KalenderPublikController::class, 'show'])->name('kalender.publik');
