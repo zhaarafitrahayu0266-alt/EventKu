@@ -23,4 +23,8 @@ class Vendor extends Model
     {
         return $this->hasMany(PaketLayanan::class, 'id_vendor', 'id_vendor');
     }
+        public function portofolio()
+    {
+        return $this->hasMany(PortofolioVendor::class, 'id_vendor', 'id_vendor');
+    }
 }
