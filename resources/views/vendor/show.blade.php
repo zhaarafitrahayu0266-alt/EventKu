@@ -18,7 +18,30 @@
         <a class="btn" href="{{ route('kalender.publik', $vendor->id_vendor) }}">Lihat kalender ketersediaan</a>
     </div>
 
-    <h2 style="margin:30px 0 14px">Paket layanan</h2>
+    @php
+    $porto = \Illuminate\Support\Facades\DB::table('portofolio_vendor')
+        ->where('id_vendor', $vendor->id_vendor)
+        ->orderBy('id_portofolio')
+        ->get();
+@endphp
+
+<h2 style="margin:30px 0 14px">Portofolio</h2>
+@if($porto->count())
+<div class="grid">
+    @foreach($porto as $r)
+    <div class="card" style="padding:0;overflow:hidden">
+        <img src="{{ asset('storage/' . ltrim($r->url_foto, '/')) }}" alt="Portofolio {{ $vendor->nama_vendor }}"
+             style="width:100%;height:220px;object-fit:cover;display:block;background:#eef2f7">
+        @if($r->keterangan)
+        <div style="padding:14px 16px"><p class="desc" style="min-height:0;margin:0">{{ $r->keterangan }}</p></div>
+        @endif
+    </div>
+    @endforeach
+</div>
+@else
+<div class="empty"><b>Belum ada portofolio</b>Vendor ini belum menambahkan portofolio.</div>
+@endif
+<h2 style="margin:30px 0 14px">Paket layanan</h2>
     @if($vendor->paketLayanan->count())
     <div class="grid">
         @foreach($vendor->paketLayanan as $p)
