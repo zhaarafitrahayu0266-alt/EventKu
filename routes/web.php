@@ -8,6 +8,7 @@ use App\Http\Controllers\VendorController;
 use App\Http\Controllers\Vendor\DashboardController as VendorDashboardController;
 use App\Http\Controllers\Vendor\ProfilController as VendorProfilController;
 use App\Http\Controllers\PembayaranController;
+use App\Http\Controllers\ProfilPelangganController;
 
 /*
 |--------------------------------------------------------------------------
@@ -90,4 +91,15 @@ Route::post('/keluar', [LoginController::class, 'keluar'])->name('keluar');
 Route::middleware('auth:pelanggan')->group(function () {
     // Task 2: halaman tes payment gateway (hapus setelah task 4 selesai)
     Route::get('/pembayaran/coba', [PembayaranController::class, 'coba'])->name('pembayaran.coba');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Profil pelanggan (Aura: #21 data diri, #22 profil)
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth:pelanggan')->prefix('profil')->name('pelanggan.')->group(function () {
+    Route::get('/', [ProfilPelangganController::class, 'show'])->name('profil');
+    Route::put('/akun', [ProfilPelangganController::class, 'updateAkun'])->name('profil.akun');
+    Route::post('/data-diri', [ProfilPelangganController::class, 'updateDataDiri'])->name('profil.data-diri');
 });
