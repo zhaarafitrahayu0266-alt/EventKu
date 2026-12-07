@@ -9,13 +9,16 @@ use App\Http\Controllers\Vendor\DashboardController as VendorDashboardController
 use App\Http\Controllers\Vendor\ProfilController as VendorProfilController;
 use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\ProfilPelangganController;
+use App\Models\KategoriJasa;
 
 /*
 |--------------------------------------------------------------------------
 | Beranda
 |--------------------------------------------------------------------------
 */
-Route::get('/', fn () => view('beranda'))->name('beranda');
+Route::get('/', fn () => view('beranda', [
+    'kategoriJasas' => KategoriJasa::where('status_aktif', true)->get(),
+]))->name('beranda');
 
 /*
 |--------------------------------------------------------------------------
