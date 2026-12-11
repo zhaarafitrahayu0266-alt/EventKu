@@ -1,0 +1,141 @@
+@extends('pelanggan.layout')
+@section('title', $acara->nama_acara)
+
+@push('styles')
+<style>
+    .kepala{margin-bottom:20px}
+    .kepala .meta{font-size:13px;color:var(--muted);margin-top:6px}
+    .grid{display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start}
+    .vendor{margin-bottom:14px}
+    .vendor .atas{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+    .vendor h3{font-size:15px;font-weight:700}
+    .catatan{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.6}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th{text-align:left;font-size:11.5px;color:var(--muted);font-weight:600;padding:6px 0;border-bottom:1px solid var(--line)}
+    td{padding:9px 0;border-bottom:1px solid var(--line)}
+    td.kanan,th.kanan{text-align:right}
+    .sub-total{display:flex;justify-content:space-between;margin-top:10px;font-size:13px;font-weight:700}
+    .ringkasan .baris{display:flex;justify-content:space-between;font-size:13px;padding:7px 0}
+    .ringkasan .baris.besar{font-weight:800;font-size:15px;border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
+    .ringkasan .tombol{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+    .ringkasan .tombol form{display:block}
+    .ringkasan .tombol .btn{width:100%}
+    .sementara{margin-top:18px;border:1px dashed var(--warn);background:#fffaf0}
+    .sementara h4{font-size:13px;color:var(--warn);margin-bottom:8px}
+    .sementara select,.sementara input{height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font:inherit;font-size:13px}
+    .sementara select{width:100%;margin-bottom:8px}
+    @media(max-width:860px){.grid{grid-template-columns:1fr}}
+</style>
+@endpush
+
+@section('content')
+@php
+    $pesanan = $acara->pesananInduk;
+    $rp = fn ($n) => 'Rp '.number_format($n, 0, ',', '.');
+    $kelas = ['draft' => '', 'menunggu' => 'warn', 'diterima' => 'ok', 'ditolak' => 'bad', 'kedaluwarsa' => 'bad', 'dibatalkan' => 'bad', 'selesai' => 'ok'];
+    $teks = ['draft' => 'Belum diajukan', 'menunggu' => 'Menunggu vendor', 'diterima' => 'Diterima', 'ditolak' => 'Ditolak', 'kedaluwarsa' => 'Tidak dijawab', 'dibatalkan' => 'Dibatalkan', 'selesai' => 'Selesai'];
+    $bolehUbah = $pesanan && $pesanan->status === 'draft';
+    $adaDraft = $acara->subPesanan->where('status', 'draft')->isNotEmpty();
+@endphp
+
+<div class="kepala">
+    <a href="{{ route('acara.index') }}" class="sub">← Acara Saya</a>
+    <h1 class="judul" style="margin-top:6px">{{ $acara->nama_acara }}</h1>
+    <div class="meta">{{ $acara->tanggal_acara->format('d M Y') }} · {{ $acara->lokasi }}</div>
+</div>
+
+<div class="grid">
+    <div>
+        @forelse ($acara->subPesanan as $sub)
+            <div class="card vendor">
+                <div class="atas">
+                    <div>
+                        <h3>{{ $sub->vendor->nama_vendor }}</h3>
+                        <span class="badge {{ $kelas[$sub->status] ?? '' }}">{{ $teks[$sub->status] ?? $sub->status }}</span>
+                    </div>
+                    @if ($bolehUbah && in_array($sub->status, \App\Services\PesananService::STATUS_BOLEH_HAPUS, true))
+                        <form method="POST" action="{{ route('acara.sub.destroy', $sub) }}" onsubmit="return confirm('Hapus vendor ini dari acara?')">
+                            @csrf @method('DELETE')
+                            <button class="btn btn-kecil btn-bahaya" type="submit">Hapus vendor</button>
+                        </form>
+                    @endif
+                </div>
+
+                @if ($sub->status === 'ditolak')
+                    <p class="catatan">Vendor menolak pengajuan ini. Hapus vendor ini, lalu pilih vendor pengganti dari katalog.</p>
+                @elseif ($sub->status === 'kedaluwarsa')
+                    <p class="catatan">Vendor tidak menjawab dalam 24 jam. Hapus vendor ini, lalu pilih vendor pengganti.</p>
+                @elseif ($sub->status === 'menunggu' && $sub->batas_respon_vendor)
+                    <p class="catatan">Vendor menjawab paling lambat {{ \Illuminate\Support\Carbon::parse($sub->batas_respon_vendor)->format('d M Y H:i') }}.</p>
+                @endif
+
+                <table>
+                    <thead><tr><th>Paket</th><th class="kanan">Jumlah</th><th class="kanan">Harga</th><th class="kanan">Subtotal</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach ($sub->item as $item)
+                        <tr>
+                            <td>{{ $item->paket->nama_paket }}</td>
+                            <td class="kanan">{{ $item->jumlah }}</td>
+                            <td class="kanan">{{ $rp($item->harga_satuan) }}</td>
+                            <td class="kanan">{{ $rp($item->jumlah * $item->harga_satuan) }}</td>
+                            <td class="kanan">
+                                @if ($bolehUbah && $sub->status === 'draft')
+                                    <form method="POST" action="{{ route('acara.item.destroy', $item) }}">
+                                        @csrf @method('DELETE')
+                                        <button class="btn btn-kecil btn-bahaya" type="submit">Hapus</button>
+                                    </form>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+                <div class="sub-total"><span>Subtotal vendor</span><span>{{ $rp($sub->subtotal) }}</span></div>
+            </div>
+        @empty
+            <div class="card" style="text-align:center;padding:40px 20px;color:var(--muted);font-size:13px">
+                <b style="display:block;color:var(--ink);font-size:15px;margin-bottom:4px">Belum ada vendor</b>
+                Tambahkan vendor dari katalog untuk mulai menyusun acaramu.
+            </div>
+        @endforelse
+
+        {{-- SEMENTARA: hapus blok ini kalau tombol "Tambahkan ke acara" di katalog sudah jalan --}}
+        @if ($bolehUbah && $paketSementara->isNotEmpty())
+            <div class="card sementara">
+                <h4>Tambah paket (khusus tes lokal, hapus nanti)</h4>
+                <form method="POST" action="{{ route('acara.item.store') }}">
+                    @csrf
+                    <input type="hidden" name="id_acara" value="{{ $acara->id_acara }}">
+                    <select name="id_paket" required>
+                        @foreach ($paketSementara as $p)
+                            <option value="{{ $p->id_paket }}">{{ $p->vendor->nama_vendor }} — {{ $p->nama_paket }} ({{ $rp($p->harga) }})</option>
+                        @endforeach
+                    </select>
+                    <button class="btn btn-kecil" type="submit">Tambahkan</button>
+                </form>
+            </div>
+        @endif
+    </div>
+
+    <aside class="card ringkasan">
+        <h3 style="font-size:15px;font-weight:800;margin-bottom:8px">Ringkasan</h3>
+        <div class="baris"><span>Total</span><span>{{ $rp($pesanan->total_harga) }}</span></div>
+        <div class="baris"><span>DP ({{ \App\Services\PesananService::PERSEN_DP }}%)</span><span>{{ $rp($pesanan->nominal_dp) }}</span></div>
+        <div class="baris"><span>Pelunasan</span><span>{{ $rp($pesanan->nominal_pelunasan) }}</span></div>
+        <div class="baris besar"><span>Bayar DP dulu</span><span>{{ $rp($pesanan->nominal_dp) }}</span></div>
+
+        <div class="tombol">
+            @if ($bolehUbah)
+                <a class="btn" href="{{ route('vendor.index', ['tanggal' => $acara->tanggal_acara->toDateString()]) }}">+ Tambah vendor</a>
+                @if ($adaDraft)
+                    <form method="POST" action="{{ route('acara.ajukan', $acara) }}" onsubmit="return confirm('Ajukan ke semua vendor yang belum diajukan?')">
+                        @csrf
+                        <button class="btn btn-fill" type="submit">Ajukan ke vendor</button>
+                    </form>
+                @endif
+            @endif
+        </div>
+        <p class="catatan" style="margin-top:14px;margin-bottom:0">Pembayaran DP dibuka setelah semua vendor menerima pengajuan.</p>
+    </aside>
+</div>
+@endsection

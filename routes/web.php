@@ -5,9 +5,8 @@ use App\Http\Controllers\DaftarController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\Vendor\RegisterController;
 use App\Http\Controllers\VendorController;
-use App\Http\Controllers\Vendor\DashboardController as VendorDashboardController;
-use App\Http\Controllers\Vendor\ProfilController as VendorProfilController;
 use App\Http\Controllers\PembayaranController;
+use App\Http\Controllers\Pelanggan\AcaraController;
 
 /*
 |--------------------------------------------------------------------------
@@ -57,11 +56,9 @@ Route::middleware('auth:vendor')
     ->name('vendor.')
     ->group(function () {
         Route::redirect('/', '/vendor/pengajuan-masuk');
-        Route::get('/pengajuan-masuk', [VendorDashboardController::class, 'index'])->name('pengajuan');
-        Route::get('/profil', [VendorProfilController::class, 'edit'])->name('profil');
-        Route::put('/profil', [VendorProfilController::class, 'update'])->name('profil.update');
+        // SEMENTARA: diganti controller dashboard buatan Intan
+        Route::get('/pengajuan-masuk', fn () => 'Dashboard vendor: segera dibuat')->name('pengajuan');
     });
-
 /*
 |--------------------------------------------------------------------------
 | Sisi admin (login lewat guard 'admin') - placeholder, ganti dengan halaman admin
@@ -91,3 +88,27 @@ Route::middleware('auth:pelanggan')->group(function () {
     // Task 2: halaman tes payment gateway (hapus setelah task 4 selesai)
     Route::get('/pembayaran/coba', [PembayaranController::class, 'coba'])->name('pembayaran.coba');
 });
+
+/*
+|--------------------------------------------------------------------------
+| Pelanggan: Acara dan keranjang (Task 3)
+| Kontrak dengan katalog (Aura): tombol "Tambahkan ke acara" = POST route('acara.item.store')
+| dengan input id_paket.
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth:pelanggan')
+    ->prefix('acara')
+    ->name('acara.')
+    ->group(function () {
+        Route::get('/', [AcaraController::class, 'index'])->name('index');
+        Route::get('/buat', [AcaraController::class, 'create'])->name('create');
+        Route::post('/', [AcaraController::class, 'store'])->name('store');
+
+        Route::post('/item', [AcaraController::class, 'itemStore'])->name('item.store');
+        Route::delete('/item/{item}', [AcaraController::class, 'itemDestroy'])->name('item.destroy');
+        Route::delete('/vendor/{sub}', [AcaraController::class, 'subDestroy'])->name('sub.destroy');
+
+        // {acara} harus paling bawah supaya tidak menelan "buat" dan "item"
+        Route::get('/{acara}', [AcaraController::class, 'show'])->name('show');
+        Route::post('/{acara}/ajukan', [AcaraController::class, 'ajukan'])->name('ajukan');
+    });
