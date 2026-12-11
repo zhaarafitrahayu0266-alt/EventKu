@@ -99,6 +99,12 @@
         @media(max-width:520px){
             .kategori,.langkah,.vendor,.unggul{grid-template-columns:1fr}
         }
+
+        .hero{
+    background:
+        linear-gradient(90deg, rgba(31,75,120,.95) 0%, rgba(31,75,120,.8) 50%, rgba(31,75,120,.35) 100%),
+        url('/images/hero.jpg') center / cover no-repeat;
+}
     </style>
 </head>
 <body>
