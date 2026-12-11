@@ -2,9 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 
-class Vendor extends Model
+class Vendor extends Authenticatable
+
 {
     protected $table = 'vendor';
     protected $primaryKey = 'id_vendor';
@@ -13,6 +14,7 @@ class Vendor extends Model
         'id_kategori', 'nama_vendor', 'email', 'password', 'no_telp', 'alamat',
         'kota', 'deskripsi', 'nama_bank', 'no_rekening', 'atas_nama_rekening', 'status_aktif'
     ];
+        protected $hidden = ['password'];
 
     public function kategori()
     {
