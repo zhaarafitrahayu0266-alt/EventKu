@@ -114,6 +114,22 @@
         <div class="lokasi">{{ $vendor->kota }}</div>
         <p class="desk">{{ $vendor->deskripsi ?: 'Vendor ini belum menambahkan deskripsi.' }}</p>
 
+        <a class="btn btn-fill" style="margin-top:16px" href="{{ route('kalender.publik', $vendor->id_vendor) }}">Lihat kalender</a>
+
+        <h2 class="sub">Portofolio</h2>
+        @if($vendor->portofolio->isEmpty())
+            <div class="kosong">Vendor ini belum menambahkan portofolio.</div>
+        @else
+            <div class="paket-grid">
+                @foreach($vendor->portofolio as $foto)
+                    <div class="paket">
+                        <img src="{{ asset('storage/' . ltrim($foto->url_foto, '/')) }}" alt="Portofolio" style="width:100%;height:180px;object-fit:cover">
+                        <p>{{ $foto->keterangan }}</p>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
         <h2 class="sub">Paket layanan</h2>
         @if($vendor->paketLayanan->isEmpty())
             <div class="kosong">Vendor ini belum menambahkan paket.</div>

@@ -120,6 +120,7 @@
                 @endforeach
             </select>
             <input name="kota" placeholder="Kota" value="{{ request('kota') }}" aria-label="Kota">
+                        <input type="date" name="tanggal" value="{{ request('tanggal') }}" min="{{ date('Y-m-d') }}" aria-label="Tanggal acara">
             <button class="btn btn-fill">Cari</button>
         </form>
 
