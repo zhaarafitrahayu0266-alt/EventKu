@@ -116,8 +116,22 @@
         </nav>
 
         <div class="aksi">
-            @auth
-                <span class="sapa">Halo, {{ \Illuminate\Support\Str::words(auth()->user()->name, 1, '') }}</span>
+            @if (auth('vendor')->check())
+                <span class="sapa">Halo, {{ auth('vendor')->user()->nama_vendor }}</span>
+                <a href="{{ route('vendor.pengajuan') }}" class="btn btn-fill">Dashboard</a>
+                <form method="POST" action="{{ route('keluar') }}">
+                    @csrf
+                    <button type="submit" class="btn btn-outline">Keluar</button>
+                </form>
+            @elseif (auth('admin')->check())
+                <span class="sapa">Halo, {{ auth('admin')->user()->nama }}</span>
+                <a href="{{ url('/admin') }}" class="btn btn-fill">Dashboard</a>
+                <form method="POST" action="{{ route('keluar') }}">
+                    @csrf
+                    <button type="submit" class="btn btn-outline">Keluar</button>
+                </form>
+            @elseif (auth('pelanggan')->check())
+                <span class="sapa">Halo, {{ \Illuminate\Support\Str::words(auth('pelanggan')->user()->nama, 1, '') }}</span>
                 <form method="POST" action="{{ route('keluar') }}">
                     @csrf
                     <button type="submit" class="btn btn-outline">Keluar</button>
@@ -125,7 +139,7 @@
             @else
                 <a href="{{ route('masuk') }}" class="btn btn-outline">Masuk</a>
                 <a href="{{ route('daftar') }}" class="btn btn-fill">Daftar</a>
-            @endauth
+            @endif
         </div>
     </div>
 </header>
@@ -140,10 +154,9 @@
         <form class="cari" method="GET" action="{{ route('vendor.index') }}">
             <select name="kategori" aria-label="Kategori jasa">
                 <option value="">Kategori jasa</option>
-                <option value="mua">MUA</option>
-                <option value="catering">Catering</option>
-                <option value="fotografi">Fotografi</option>
-                <option value="mc-hiburan">MC &amp; Hiburan</option>
+                @foreach ($kategoriJasas as $k)
+                    <option value="{{ $k->id_kategori }}">{{ $k->nama_kategori }}</option>
+                @endforeach
             </select>
             <input type="date" name="tanggal" min="{{ now()->toDateString() }}" aria-label="Tanggal acara">
             <button type="submit">Cari Vendor</button>
@@ -157,10 +170,9 @@
         <h2 class="judul">Kategori Jasa</h2>
         <p class="ket">Pilih jenis jasa yang kamu butuhkan untuk acaramu.</p>
         <div class="kategori">
-            <a href="{{ route('vendor.index', ['kategori' => 'mua']) }}">MUA</a>
-            <a href="{{ route('vendor.index', ['kategori' => 'catering']) }}">Catering</a>
-            <a href="{{ route('vendor.index', ['kategori' => 'fotografi']) }}">Fotografi</a>
-            <a href="{{ route('vendor.index', ['kategori' => 'mc-hiburan']) }}">MC &amp; Hiburan</a>
+            @foreach ($kategoriJasas as $k)
+                <a href="{{ route('vendor.index', ['kategori' => $k->id_kategori]) }}">{{ $k->nama_kategori }}</a>
+            @endforeach
         </div>
     </div>
 </section>
