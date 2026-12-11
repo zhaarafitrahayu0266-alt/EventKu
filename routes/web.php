@@ -5,7 +5,7 @@ use App\Http\Controllers\DaftarController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\Vendor\RegisterController;
 use App\Http\Controllers\VendorController;
-use App\Http\Controllers\Vendor\DashboardController as VendorDashboardController;
+use App\Http\Controllers\Vendor\PengajuanMasukController;
 use App\Http\Controllers\Vendor\ProfilController as VendorProfilController;
 use App\Http\Controllers\PembayaranController;
 use App\Models\KategoriJasa;
@@ -60,7 +60,9 @@ Route::middleware('auth:vendor')
     ->name('vendor.')
     ->group(function () {
         Route::redirect('/', '/vendor/pengajuan-masuk');
-        Route::get('/pengajuan-masuk', [VendorDashboardController::class, 'index'])->name('pengajuan');
+        Route::get('/pengajuan-masuk', [PengajuanMasukController::class, 'index'])->name('pengajuan');
+        Route::post('/pengajuan-masuk/{id}/terima', [PengajuanMasukController::class, 'terima'])->whereNumber('id')->name('pengajuan.terima');
+        Route::post('/pengajuan-masuk/{id}/tolak', [PengajuanMasukController::class, 'tolak'])->whereNumber('id')->name('pengajuan.tolak');
         Route::get('/profil', [VendorProfilController::class, 'edit'])->name('profil');
         Route::put('/profil', [VendorProfilController::class, 'update'])->name('profil.update');
     });
