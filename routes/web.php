@@ -6,6 +6,7 @@ use App\Http\Controllers\LoginController;
 use App\Http\Controllers\Vendor\RegisterController;
 use App\Http\Controllers\VendorController;
 use App\Http\Controllers\PembayaranController;
+use App\Http\Controllers\ProfilPelangganController;
 use App\Models\KategoriJasa;
 use App\Http\Controllers\Pelanggan\AcaraController;
 
@@ -115,3 +116,11 @@ Route::middleware('auth:pelanggan')
         Route::get('/{acara}', [AcaraController::class, 'show'])->name('show');
         Route::post('/{acara}/ajukan', [AcaraController::class, 'ajukan'])->name('ajukan');
     });
+| Profil pelanggan (Aura: #21 data diri, #22 profil)
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth:pelanggan')->prefix('profil')->name('pelanggan.')->group(function () {
+    Route::get('/', [ProfilPelangganController::class, 'show'])->name('profil');
+    Route::put('/akun', [ProfilPelangganController::class, 'updateAkun'])->name('profil.akun');
+    Route::post('/data-diri', [ProfilPelangganController::class, 'updateDataDiri'])->name('profil.data-diri');
+});
