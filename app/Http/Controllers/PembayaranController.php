@@ -192,6 +192,11 @@ class PembayaranController extends Controller
                         'status'        => 'lunas',
                         'tanggal_lunas' => now(),
                     ]);
+                    try {
+        app(\App\Services\KomisiService::class)->catat($pesanan->id_pesanan_induk);
+    } catch (\Throwable $e) {
+        report($e); // pembayaran tetap tercatat
+    }
                 }
             } elseif ($ts === 'expire') {
                 $bayar->update(['status_pembayaran' => 'kedaluwarsa']);
