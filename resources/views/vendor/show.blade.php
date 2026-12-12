@@ -118,7 +118,9 @@
         <a class="balik" href="{{ route('vendor.index') }}">&larr; Kembali ke daftar vendor</a>
 
         <div class="banner"></div>
-
+                @if($vendor->banner_url)
+            <img src="{{ asset('storage/'.$vendor->banner_url) }}" alt="Banner" style="width:100%;height:240px;object-fit:cover;border-radius:14px;margin-bottom:16px">
+        @endif
         <span class="tag">{{ $vendor->kategori->nama_kategori }}</span>
         <h1 class="nama">{{ $vendor->nama_vendor }}</h1>
         <div class="lokasi">{{ $vendor->kota }}</div>
