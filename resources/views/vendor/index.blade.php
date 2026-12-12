@@ -44,6 +44,7 @@
         .kartu{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;transition:.15s}
         .kartu:hover{box-shadow:0 8px 20px rgba(20,35,59,.1);transform:translateY(-2px)}
         .foto{height:120px;background:linear-gradient(135deg,#cfdff0,#e6edf6)}
+        .foto img{width:100%;height:100%;object-fit:cover;display:block}
         .kartu .isi{padding:14px}
         .tag{display:inline-block;font-size:11px;font-weight:700;color:var(--brand);background:var(--soft);padding:3px 9px;border-radius:20px}
         .kartu h3{font-size:14px;font-weight:700;margin:10px 0 4px}
@@ -75,8 +76,10 @@
             <a href="{{ route('beranda') }}#kategori">Kategori</a>
             <a href="{{ route('beranda') }}#cara-kerja">Cara Kerja</a>
 @auth('pelanggan')
+<a href="{{ route('acara.index') }}">Acara Saya</a>
 <a href="{{ route('pelanggan.profil') }}">Profil</a>
-@endauth        </nav>
+@endauth        
+</nav>
         <div class="aksi">
             @if (auth('vendor')->check())
                 <span class="sapa">Halo, {{ auth('vendor')->user()->nama_vendor }}</span>
@@ -136,8 +139,11 @@
         <div class="grid">
             @forelse($vendors as $v)
                 <a class="kartu" href="{{ route('vendor.show', $v->id_vendor) }}">
-                    <div class="foto"></div>
-                    <div class="isi">
+                    <div class="foto">
+                        @if($v->banner_url)
+                            <img src="{{ asset('storage/'.$v->banner_url) }}" alt="Banner {{ $v->nama_vendor }}">
+                        @endif
+                    </div>                    <div class="isi">
                         <span class="tag">{{ $v->kategori->nama_kategori }}</span>
                         <h3>{{ $v->nama_vendor }}</h3>
                         <div class="kota">{{ $v->kota }}</div>

@@ -25,7 +25,7 @@
         </a>
         @endif
     </div>
-
+    @include('vendor.partials.banner')
     <div class="card">
         <div class="baris" style="margin-bottom:10px">
             <h3>Pengajuan menunggu jawaban</h3>

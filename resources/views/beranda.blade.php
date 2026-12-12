@@ -65,6 +65,7 @@
         .vendor a{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;transition:.15s}
         .vendor a:hover{box-shadow:0 8px 20px rgba(20,35,59,.1);transform:translateY(-2px)}
         .foto{height:120px;background:linear-gradient(135deg,#cfdff0,#e6edf6)}
+        .foto img{width:100%;height:100%;object-fit:cover;display:block}
         .vendor .isi{padding:14px}
         .tag{display:inline-block;font-size:11px;font-weight:700;color:var(--brand);background:var(--soft);padding:3px 9px;border-radius:20px}
         .vendor h3{font-size:14px;font-weight:700;margin:10px 0 4px}
@@ -219,14 +220,24 @@
 {{-- VENDOR POPULER --}}
 @php
     // CONTOH data statis. Ganti dengan data dari database, misalnya:
-    // $vendorPopuler = \App\Models\Vendor::latest()->take(4)->get();
-    $vendorPopuler = [
-        ['id' => 1, 'nama' => 'Nama Vendor 1', 'kategori' => 'MUA',          'kota' => 'Banyuwangi', 'harga' => 'Rp 1.500.000'],
-        ['id' => 2, 'nama' => 'Nama Vendor 2', 'kategori' => 'Catering',     'kota' => 'Banyuwangi', 'harga' => 'Rp 35.000 / porsi'],
-        ['id' => 3, 'nama' => 'Nama Vendor 3', 'kategori' => 'Fotografi',    'kota' => 'Banyuwangi', 'harga' => 'Rp 2.000.000'],
-        ['id' => 4, 'nama' => 'Nama Vendor 4', 'kategori' => 'MC & Hiburan', 'kota' => 'Banyuwangi', 'harga' => 'Rp 1.200.000'],
-    ];
-@endphp
+    $vendorPopuler = \App\Models\Vendor::with('kategori')
+        ->withMin('paketLayanan', 'harga')
+        ->where('status_aktif', true)
+        ->orderByRaw('banner_url is null')
+        ->orderByDesc('id_vendor')
+        ->take(4)
+        ->get()
+        ->map(fn ($v) => [
+            'id'       => $v->id_vendor,
+            'nama'     => $v->nama_vendor,
+            'kategori' => $v->kategori?->nama_kategori,
+            'kota'     => $v->kota,
+            'harga'    => $v->paket_layanan_min_harga
+                ? 'Rp '.number_format($v->paket_layanan_min_harga, 0, ',', '.')
+                : 'Belum ada paket',
+            'banner'   => $v->banner_url,
+        ]);
+        @endphp
 <section>
     <div class="wrap">
         <h2 class="judul">Vendor Pilihan</h2>
@@ -234,8 +245,11 @@
         <div class="vendor">
             @foreach ($vendorPopuler as $v)
                 <a href="{{ route('vendor.show', $v['id']) }}">
-                    <div class="foto"></div>
-                    <div class="isi">
+<div class="foto">
+    @if($v['banner'])
+        <img src="{{ asset('storage/'.$v['banner']) }}" alt="Banner {{ $v['nama'] }}">
+    @endif
+</div>                    <div class="isi">
                         <span class="tag">{{ $v['kategori'] }}</span>
                         <h3>{{ $v['nama'] }}</h3>
                         <div class="kota">{{ $v['kota'] }}</div>

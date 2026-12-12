@@ -136,3 +136,6 @@ Route::middleware('auth:pelanggan')->group(function () {
     // ===== Aura: riwayat pesanan pelanggan =====
     Route::get('/riwayat', [RiwayatPesananController::class, 'index'])->name('riwayat.index');
 });
+
+Route::post('/vendor/banner', [\App\Http\Controllers\Vendor\BannerController::class, 'simpan'])
+    ->middleware('auth:vendor')->name('vendor.banner');
