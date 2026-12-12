@@ -6,6 +6,7 @@ use App\Models\Acara;
 use App\Models\Pembayaran;
 use App\Models\PesananInduk;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Midtrans\Config;
@@ -14,22 +15,23 @@ use Midtrans\Transaction;
 
 class PembayaranController extends Controller
 {
+    public const HARI_JATUH_TEMPO = 7;
+
+    public static function jatuhTempo(Acara $acara): Carbon
+    {
+        $tempo = Carbon::parse($acara->tanggal_acara)->subDays(self::HARI_JATUH_TEMPO)->endOfDay();
+
+        return $tempo->isPast() ? now()->endOfDay() : $tempo;
+    }
+
     public function coba()
     {
         $this->aturMidtrans();
 
-        $params = [
-            'transaction_details' => [
-                'order_id'     => 'TES-' . time(),
-                'gross_amount' => 30000,
-            ],
-            'customer_details' => [
-                'first_name' => 'Pelanggan Tes',
-                'email'      => 'tes@example.com',
-            ],
-        ];
-
-        $snapToken = Snap::getSnapToken($params);
+        $snapToken = Snap::getSnapToken([
+            'transaction_details' => ['order_id' => 'TES-' . time(), 'gross_amount' => 30000],
+            'customer_details'    => ['first_name' => 'Pelanggan Tes', 'email' => 'tes@example.com'],
+        ]);
 
         return view('pembayaran.coba', compact('snapToken'));
     }
@@ -38,61 +40,71 @@ class PembayaranController extends Controller
     {
         abort_unless($acara->id_pelanggan === auth('pelanggan')->id(), 404);
 
+        if (auth('pelanggan')->user()->status_verifikasi !== 'terverifikasi') {
+            return redirect()->route('pelanggan.profil')
+                ->with('error', 'Lengkapi data diri dulu sebelum membayar DP.');
+        }
+
         $pesanan = $acara->pesananInduk;
 
         if (! $pesanan || $pesanan->status !== 'menunggu_dp') {
             return back()->with('error', 'DP belum bisa dibayar. Tunggu semua vendor menerima.');
         }
 
-        $nominal = (int) round($pesanan->nominal_dp);
-        if ($nominal <= 0) {
-            return back()->with('error', 'Nominal DP tidak valid.');
+        return $this->mulaiPembayaran($acara, $pesanan, 'dp', (int) round($pesanan->nominal_dp));
+    }
+
+    public function bayarPelunasan(Acara $acara)
+    {
+        abort_unless($acara->id_pelanggan === auth('pelanggan')->id(), 404);
+
+        $pesanan = $acara->pesananInduk;
+
+        if (! $pesanan || $pesanan->status !== 'dp_dibayar') {
+            return back()->with('error', 'Pelunasan hanya bisa setelah DP dibayar.');
         }
 
-        // Percobaan lama yang belum dibayar ditandai kedaluwarsa supaya tidak menumpuk
+        return $this->mulaiPembayaran($acara, $pesanan, 'pelunasan', (int) round($pesanan->nominal_pelunasan));
+    }
+
+    private function mulaiPembayaran(Acara $acara, $pesanan, string $jenis, int $nominal)
+    {
+        if ($nominal <= 0) {
+            return back()->with('error', 'Nominal pembayaran tidak valid.');
+        }
+
         Pembayaran::where('id_pesanan_induk', $pesanan->id_pesanan_induk)
-            ->where('jenis_pembayaran', 'dp')
+            ->where('jenis_pembayaran', $jenis)
             ->where('status_pembayaran', 'pending')
             ->update(['status_pembayaran' => 'kedaluwarsa']);
 
         $bayar = Pembayaran::create([
             'id_pesanan_induk'  => $pesanan->id_pesanan_induk,
-            'jenis_pembayaran'  => 'dp',
+            'jenis_pembayaran'  => $jenis,
             'nominal'           => $nominal,
             'status_pembayaran' => 'pending',
         ]);
 
-        $orderId = 'DP-' . $bayar->id_pembayaran . '-' . time();
+        $orderId = ($jenis === 'dp' ? 'DP-' : 'LN-') . $bayar->id_pembayaran . '-' . time();
         $bayar->update(['referensi_gateway' => $orderId]);
 
         $this->aturMidtrans();
-
         $pelanggan = auth('pelanggan')->user();
 
         $snapToken = Snap::getSnapToken([
-            'transaction_details' => [
-                'order_id'     => $orderId,
-                'gross_amount' => $nominal,
-            ],
+            'transaction_details' => ['order_id' => $orderId, 'gross_amount' => $nominal],
             'item_details' => [[
-                'id'       => 'DP-' . $pesanan->id_pesanan_induk,
+                'id'       => $jenis . '-' . $pesanan->id_pesanan_induk,
                 'price'    => $nominal,
                 'quantity' => 1,
-                'name'     => 'DP 30% - ' . Str::limit($acara->nama_acara, 30, ''),
+                'name'     => ($jenis === 'dp' ? 'DP 30% - ' : 'Pelunasan - ') . Str::limit($acara->nama_acara, 30, ''),
             ]],
-            'customer_details' => [
-                'first_name' => $pelanggan->nama,
-                'email'      => $pelanggan->email ?? null,
-            ],
+            'customer_details' => ['first_name' => $pelanggan->nama, 'email' => $pelanggan->email],
         ]);
 
-        return view('pembayaran.dp', compact('acara', 'snapToken', 'nominal'));
+        return view('pembayaran.dp', compact('acara', 'snapToken', 'nominal', 'jenis'));
     }
 
-    /**
-     * Dipanggil saat pelanggan kembali dari popup Snap.
-     * Menanyakan status ke Midtrans, jadi jalan di localhost tanpa webhook.
-     */
     public function cekStatus(Acara $acara)
     {
         abort_unless($acara->id_pelanggan === auth('pelanggan')->id(), 404);
@@ -100,7 +112,6 @@ class PembayaranController extends Controller
         $pesanan = $acara->pesananInduk;
         $terakhir = $pesanan
             ? Pembayaran::where('id_pesanan_induk', $pesanan->id_pesanan_induk)
-                ->where('jenis_pembayaran', 'dp')
                 ->whereNotNull('referensi_gateway')
                 ->orderByDesc('id_pembayaran')
                 ->first()
@@ -111,20 +122,18 @@ class PembayaranController extends Controller
                 $this->aturMidtrans();
                 $this->terapkanStatus((array) Transaction::status($terakhir->referensi_gateway));
             } catch (\Throwable $e) {
-                // Belum ada transaksi di Midtrans (popup ditutup sebelum memilih metode)
+                // Belum ada transaksi di Midtrans
             }
+            $terakhir->refresh();
         }
 
-        $pesanan?->refresh();
-
-        $pesan = $pesanan && $pesanan->status === 'dp_dibayar'
-            ? 'DP berhasil dibayar.'
-            : 'Pembayaran belum selesai. Kalau sudah membayar, tunggu sebentar lalu muat ulang halaman.';
+        $pesan = $terakhir && $terakhir->status_pembayaran === 'berhasil'
+            ? 'Pembayaran berhasil.'
+            : 'Pembayaran belum selesai. Kalau sudah membayar, muat ulang sebentar lagi.';
 
         return redirect()->route('acara.show', $acara)->with('status', $pesan);
     }
 
-    /** Webhook dari Midtrans (tanpa login, diverifikasi lewat signature). */
     public function notifikasi(Request $request)
     {
         $d = $request->all();
@@ -142,8 +151,7 @@ class PembayaranController extends Controller
 
         return response()->json(['ok' => true]);
     }
-    
-    /** Dipakai bersama oleh webhook dan cekStatus. Aman dipanggil berulang. */
+
     private function terapkanStatus(array $d): void
     {
         $orderId = $d['order_id'] ?? null;
@@ -161,7 +169,6 @@ class PembayaranController extends Controller
                 return;
             }
 
-            // Nominal dari Midtrans harus sama dengan yang tersimpan
             if ((int) round((float) ($d['gross_amount'] ?? 0)) !== (int) round((float) $bayar->nominal)) {
                 return;
             }
@@ -173,9 +180,19 @@ class PembayaranController extends Controller
                     'waktu_pembayaran'  => now(),
                 ]);
 
-                PesananInduk::where('id_pesanan_induk', $bayar->id_pesanan_induk)
-                    ->where('status', 'menunggu_dp')
-                    ->update(['status' => 'dp_dibayar']);
+                $pesanan = PesananInduk::where('id_pesanan_induk', $bayar->id_pesanan_induk)->lockForUpdate()->first();
+
+                if ($bayar->jenis_pembayaran === 'dp' && $pesanan->status === 'menunggu_dp') {
+                    PesananInduk::where('id_pesanan_induk', $pesanan->id_pesanan_induk)->update([
+                        'status'                => 'dp_dibayar',
+                        'jatuh_tempo_pelunasan' => self::jatuhTempo(Acara::findOrFail($pesanan->id_acara)),
+                    ]);
+                } elseif ($bayar->jenis_pembayaran === 'pelunasan' && $pesanan->status === 'dp_dibayar') {
+                    PesananInduk::where('id_pesanan_induk', $pesanan->id_pesanan_induk)->update([
+                        'status'        => 'lunas',
+                        'tanggal_lunas' => now(),
+                    ]);
+                }
             } elseif ($ts === 'expire') {
                 $bayar->update(['status_pembayaran' => 'kedaluwarsa']);
             } elseif (in_array($ts, ['deny', 'cancel', 'failure'], true)) {
