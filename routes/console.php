@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('pengajuan:tolak-kedaluwarsa')->everyMinute()->withoutOverlapping();
+Schedule::command('pengingat:kirim')->hourly()->withoutOverlapping();

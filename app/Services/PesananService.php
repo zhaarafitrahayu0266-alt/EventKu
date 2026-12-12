@@ -272,6 +272,9 @@ class PesananService
         if (in_array($pesanan->status, self::BISA_DIUBAH, true)) {
             $siap = $subs->isNotEmpty() && $subs->every(fn ($s) => $s->status === 'diterima');
             $data['status'] = $siap ? 'menunggu_dp' : 'draft';
+            if ($siap && ! $pesanan->batas_bayar_dp) {
+                $data['batas_bayar_dp'] = now()->addHours(48);
+            }       
         }
 
         $pesanan->update($data);
