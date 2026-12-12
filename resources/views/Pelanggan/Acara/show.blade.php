@@ -1,4 +1,4 @@
-@extends('pelanggan.layout')
+@extends('Pelanggan.layout')
 @section('title', $acara->nama_acara)
 
 @push('styles')
