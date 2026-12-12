@@ -81,8 +81,9 @@
             <a href="{{ route('vendor.index') }}">Cari Vendor</a>
             <a href="{{ route('beranda') }}#kategori">Kategori</a>
             <a href="{{ route('beranda') }}#cara-kerja">Cara Kerja</a>
-            <a href="{{ route('vendor.register') }}">Jadi Vendor</a>
-        </nav>
+@auth('pelanggan')
+<a href="{{ route('pelanggan.profil') }}">Profil</a>
+@endauth        </nav>
         <div class="aksi">
             @if (auth('vendor')->check())
                 <span class="sapa">Halo, {{ auth('vendor')->user()->nama_vendor }}</span>

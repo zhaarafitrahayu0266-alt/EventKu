@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\PesananInduk;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -10,6 +11,9 @@ final class PembatalanService
 {
     /** Refund untuk pembatalan oleh pelanggan: persen dari DP yang sudah dibayar. */
     public const PERSEN_REFUND_PELANGGAN = 30;
+
+    /** Refund untuk pembatalan oleh vendor: seluruh uang yang dibayar untuk vendor itu. */
+    public const PERSEN_REFUND_VENDOR = 100;
 
     /** Status pesanan induk yang masih boleh dibatalkan pelanggan. */
     public const BISA_DIBATALKAN = ['draft', 'menunggu_dp', 'dp_dibayar', 'lunas'];
@@ -59,40 +63,19 @@ final class PembatalanService
 
             $refund = round($dpDibayar * self::PERSEN_REFUND_PELANGGAN / 100, 2);
 
-            $idPembatalan = DB::table('pembatalan')->insertGetId([
-                'id_pesanan_induk'  => $pesanan->id_pesanan_induk,
-                'id_sub_pesanan'    => null,
-                'dibatalkan_oleh'   => 'pelanggan',
-                'alasan'            => $alasan,
-                'persentase_refund' => $refund > 0 ? self::PERSEN_REFUND_PELANGGAN : 0,
-                'nominal_refund'    => $refund,
-                'waktu_pembatalan'  => now(),
-            ], 'id_pembatalan');
+            $idPembatalan = $this->catat(
+                $pesanan->id_pesanan_induk, null, 'pelanggan', $alasan,
+                self::PERSEN_REFUND_PELANGGAN, $refund
+            );
 
-            // Catatan refund: pending sampai admin mengembalikan dana secara manual
-            if ($refund > 0) {
-                DB::table('pembayaran')->insert([
-                    'id_pesanan_induk'  => $pesanan->id_pesanan_induk,
-                    'id_pembatalan'     => $idPembatalan,
-                    'jenis_pembayaran'  => 'refund',
-                    'nominal'           => $refund,
-                    'status_pembayaran' => 'pending',
-                ]);
-            }
+            $this->kedaluwarsakanTagihan($pesanan->id_pesanan_induk);
 
-            // Percobaan bayar yang masih menggantung tidak boleh dibayar lagi
-            DB::table('pembayaran')
-                ->where('id_pesanan_induk', $pesanan->id_pesanan_induk)
-                ->whereIn('jenis_pembayaran', ['dp', 'pelunasan'])
-                ->where('status_pembayaran', 'pending')
-                ->update(['status_pembayaran' => 'kedaluwarsa']);
-
-            // Vendor yang sudah dihubungi (menunggu / diterima) diberi tahu
             $subsAktif = DB::table('sub_pesanan')
                 ->where('id_pesanan_induk', $pesanan->id_pesanan_induk)
                 ->whereIn('status', PesananService::STATUS_AKTIF)
                 ->get();
 
+            // Vendor yang sudah dihubungi (menunggu / diterima) diberi tahu
             foreach ($subsAktif as $sub) {
                 if (in_array($sub->status, ['menunggu', 'diterima'], true)) {
                     try {
@@ -106,7 +89,7 @@ final class PembatalanService
                             'status_kirim'     => 'menunggu',
                         ]);
                     } catch (\Throwable $e) {
-                        report($e); // notifikasi gagal tidak membatalkan pembatalan
+                        report($e);
                     }
                 }
             }
@@ -115,23 +98,139 @@ final class PembatalanService
                 ->whereIn('id_sub_pesanan', $subsAktif->pluck('id_sub_pesanan'))
                 ->update(['status' => 'dibatalkan', 'waktu_update_status' => now()]);
 
-            // Lepas tanggal vendor yang sudah terkunci
-            DB::table('kalender_ketersediaan')
-                ->whereIn('id_sub_pesanan', $idSubs)
-                ->where('status', 'dipesan')
-                ->delete();
+            $this->lepasTanggalDanDana($idSubs->all());
 
-            // Dana vendor tidak boleh lagi dicairkan
-            DB::table('transaksi_escrow')
-                ->whereIn('id_sub_pesanan', $idSubs)
-                ->whereIn('status', ['ditahan', 'dapat_dicairkan'])
-                ->update(['status' => 'dikembalikan']);
-                
             DB::table('pesanan_induk')
                 ->where('id_pesanan_induk', $pesanan->id_pesanan_induk)
                 ->update(['status' => 'dibatalkan']);
 
             return DB::table('pembatalan')->where('id_pembatalan', $idPembatalan)->first();
         });
+    }
+
+    /** Vendor membatalkan sub-pesanannya sendiri (FR-VEND-06). */
+    public function batalkanOlehVendor(int $idSub, int $idVendor, ?string $alasan = null): object
+    {
+        return DB::transaction(function () use ($idSub, $idVendor, $alasan) {
+            $sub = DB::table('sub_pesanan')
+                ->where('id_sub_pesanan', $idSub)
+                ->where('id_vendor', $idVendor) // hanya pesanan milik vendor ini
+                ->lockForUpdate()
+                ->first();
+
+            if (! $sub) {
+                throw new DomainException('Pesanan tidak ditemukan.');
+            }
+
+            if ($sub->status !== 'diterima') {
+                throw new DomainException('Hanya pesanan yang sudah diterima yang bisa dibatalkan.');
+            }
+
+            $pesanan = DB::table('pesanan_induk')
+                ->where('id_pesanan_induk', $sub->id_pesanan_induk)
+                ->lockForUpdate()
+                ->first();
+
+            if (! in_array($pesanan->status, ['dp_dibayar', 'lunas'], true)) {
+                throw new DomainException('Pembatalan hanya untuk pesanan yang DP-nya sudah dibayar.');
+            }
+
+            $acara = DB::table('acara')->where('id_acara', $sub->id_acara)->first();
+
+            if (Carbon::parse($acara->tanggal_acara)->endOfDay()->isPast()) {
+                throw new DomainException('Tanggal acara sudah lewat, tidak bisa dibatalkan.');
+            }
+
+            $sudahCair = DB::table('transaksi_escrow')
+                ->where('id_sub_pesanan', $idSub)
+                ->where('status', 'dicairkan')
+                ->exists();
+
+            if ($sudahCair) {
+                throw new DomainException('Dana sudah dicairkan, pembatalan harus diproses admin.');
+            }
+
+            // Sudah lunas: kembalikan seluruh subtotal. Baru DP: kembalikan DP bagian vendor ini.
+            $persenTerbayar = $pesanan->status === 'lunas' ? 100 : PesananService::PERSEN_DP;
+            $refund = round($sub->subtotal * $persenTerbayar / 100, 2);
+
+            $idPembatalan = $this->catat(
+                $pesanan->id_pesanan_induk, $idSub, 'vendor', $alasan,
+                self::PERSEN_REFUND_VENDOR, $refund
+            );
+
+            // Tagihan lama nominalnya sudah tidak berlaku
+            $this->kedaluwarsakanTagihan($pesanan->id_pesanan_induk);
+
+            DB::table('sub_pesanan')
+                ->where('id_sub_pesanan', $idSub)
+                ->update(['status' => 'dibatalkan', 'waktu_update_status' => now()]);
+
+            $this->lepasTanggalDanDana([$idSub]);
+
+            app(PesananService::class)->hitungUlang(PesananInduk::findOrFail($pesanan->id_pesanan_induk));
+
+            $masihAda = DB::table('sub_pesanan')
+                ->where('id_pesanan_induk', $pesanan->id_pesanan_induk)
+                ->where('status', 'diterima')
+                ->exists();
+
+            if (! $masihAda) {
+                DB::table('pesanan_induk')
+                    ->where('id_pesanan_induk', $pesanan->id_pesanan_induk)
+                    ->update(['status' => 'dibatalkan']);
+            }
+
+            return DB::table('pembatalan')->where('id_pembatalan', $idPembatalan)->first();
+        });
+    }
+
+    /** Simpan baris pembatalan, plus catatan refund (pending sampai admin mengembalikan dana). */
+    private function catat(int $idPesanan, ?int $idSub, string $oleh, ?string $alasan, int $persen, float $refund): int
+    {
+        $idPembatalan = DB::table('pembatalan')->insertGetId([
+            'id_pesanan_induk'  => $idPesanan,
+            'id_sub_pesanan'    => $idSub,
+            'dibatalkan_oleh'   => $oleh,
+            'alasan'            => $alasan,
+            'persentase_refund' => $refund > 0 ? $persen : 0,
+            'nominal_refund'    => $refund,
+            'waktu_pembatalan'  => now(),
+        ], 'id_pembatalan');
+
+        if ($refund > 0) {
+            DB::table('pembayaran')->insert([
+                'id_pesanan_induk'  => $idPesanan,
+                'id_pembatalan'     => $idPembatalan,
+                'jenis_pembayaran'  => 'refund',
+                'nominal'           => $refund,
+                'status_pembayaran' => 'pending',
+            ]);
+        }
+
+        return (int) $idPembatalan;
+    }
+
+    private function kedaluwarsakanTagihan(int $idPesanan): void
+    {
+        DB::table('pembayaran')
+            ->where('id_pesanan_induk', $idPesanan)
+            ->whereIn('jenis_pembayaran', ['dp', 'pelunasan'])
+            ->where('status_pembayaran', 'pending')
+            ->update(['status_pembayaran' => 'kedaluwarsa']);
+    }
+
+    /** Lepas tanggal vendor dan tahan dana supaya tidak bisa dicairkan. */
+    private function lepasTanggalDanDana(array $idSubs): void
+    {
+        DB::table('kalender_ketersediaan')
+            ->whereIn('id_sub_pesanan', $idSubs)
+            ->where('status', 'dipesan')
+            ->delete();
+
+        DB::table('transaksi_escrow')
+            ->whereIn('id_sub_pesanan', $idSubs)
+            ->whereIn('status', ['ditahan', 'dapat_dicairkan'])
+            ->update(['status' => 'dikembalikan']);
     }
 }

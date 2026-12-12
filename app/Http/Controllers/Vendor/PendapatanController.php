@@ -8,9 +8,8 @@ use Illuminate\Support\Facades\DB;
 
 class PendapatanController extends Controller
 {
-    // Status sub_pesanan yang dihitung sebagai pendapatan vendor.
-    // Ubah di sini kalau status akhir pesananmu bernama lain.
-    private const STATUS_PENDAPATAN = ['selesai'];
+    // Dana dari pesanan lunas (UC-14). Yang dikembalikan karena batal tidak dihitung.
+    private const STATUS_DANA = ['dapat_dicairkan', 'dicairkan'];
 
     private const MINIMAL = 10000;
 
@@ -22,13 +21,19 @@ class PendapatanController extends Controller
         return (int) $id;
     }
 
-    /** Total pendapatan, total yang sudah diajukan, dan saldo yang bisa dicairkan. */
+    /** Transaksi escrow milik vendor ini. */
+    private function dana(int $id)
+    {
+        return DB::table('transaksi_escrow as t')
+            ->join('sub_pesanan as s', 's.id_sub_pesanan', '=', 't.id_sub_pesanan')
+            ->where('s.id_vendor', $id)
+            ->whereIn('t.status', self::STATUS_DANA);
+    }
+
+    /** Total pendapatan bersih, total yang sudah diajukan, dan saldo yang bisa dicairkan. */
     private function hitungSaldo(int $id): array
     {
-        $total = (float) DB::table('sub_pesanan')
-            ->where('id_vendor', $id)
-            ->whereIn('status', self::STATUS_PENDAPATAN)
-            ->sum('subtotal');
+        $total = (float) $this->dana($id)->sum('t.nominal_bersih_vendor');
 
         // Pengajuan yang ditolak mengembalikan saldo, sisanya dianggap terpakai
         $diajukan = (float) DB::table('pengajuan_pencairan_dana')
@@ -57,13 +62,11 @@ class PendapatanController extends Controller
             ->limit(20)
             ->get();
 
-        $sumber = DB::table('sub_pesanan as s')
+        $sumber = $this->dana($id)
             ->leftJoin('acara as a', 'a.id_acara', '=', 's.id_acara')
-            ->where('s.id_vendor', $id)
-            ->whereIn('s.status', self::STATUS_PENDAPATAN)
             ->orderByDesc('s.id_sub_pesanan')
             ->limit(10)
-            ->select('s.id_sub_pesanan', 's.subtotal', 'a.nama_acara', 'a.tanggal_acara')
+            ->select('s.id_sub_pesanan', 't.nominal_bersih_vendor as subtotal', 'a.nama_acara', 'a.tanggal_acara')
             ->get();
 
         return view('vendor.pendapatan', [

@@ -48,7 +48,7 @@
         <nav class="menu">
             <a href="{{ route('vendor.index') }}">Cari Vendor</a>
             <a href="{{ route('acara.index') }}" class="{{ request()->routeIs('acara.*') ? 'aktif' : '' }}">Acara Saya</a>
-            <a href="{{ route('riwayat.index') }}" class="{{ request()->routeIs('riwayat.*') ? 'aktif' : '' }}">Riwayat</a>
+<a href="{{ route('pelanggan.profil') }}" class="{{ request()->routeIs('pelanggan.profil') ? 'aktif' : '' }}">Profil</a>
         </nav>
         <div class="aksi">
             <span>Halo, {{ \Illuminate\Support\Str::words(auth('pelanggan')->user()->nama, 1, '') }}</span>

@@ -40,8 +40,7 @@
         <div class="nav-isi">
             <a href="{{ route('beranda') }}" class="logo">EventKu</a>
             <a href="{{ route('vendor.index') }}">Cari Vendor</a>
-            <a href="{{ route('acara.index') }}">Acara Saya</a>
-            <span class="halo">Halo, {{ auth('pelanggan')->user()->nama }}</span>
+<a href="{{ route('pelanggan.profil') }}">Profil</a>            <span class="halo">Halo, {{ auth('pelanggan')->user()->nama }}</span>
             <form method="POST" action="{{ route('keluar') }}">
                 @csrf
                 <button type="submit" class="keluar">Keluar</button>
