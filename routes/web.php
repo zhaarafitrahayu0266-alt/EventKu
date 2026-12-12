@@ -10,6 +10,7 @@ use App\Http\Controllers\PortofolioController;
 use App\Http\Controllers\KalenderPublikController;
 use App\Http\Controllers\Pelanggan\AcaraController;
 use App\Http\Controllers\Pelanggan\RiwayatPesananController;
+use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Vendor\RegisterController;
 use App\Http\Controllers\Vendor\KalenderController;
 use App\Models\KategoriJasa;
@@ -60,9 +61,16 @@ Route::redirect('/', '/vendor/pengajuan-masuk')->name('vendor.pengajuan');
     Route::post('/kalender/toggle', [KalenderController::class, 'toggle'])->name('kalender.toggle');
 });
 
-// Sisi admin (placeholder)
+// Sisi admin
 Route::middleware('auth:admin')->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/', fn () => 'Dashboard admin: segera dibuat')->name('dashboard');
+    // Sementara diarahkan ke daftar vendor; diganti dashboard saat #25 selesai
+    Route::redirect('/', '/admin/vendor')->name('dashboard');
+
+    // ===== Aura: kelola vendor dan pelanggan =====
+    Route::get('/vendor', [PenggunaController::class, 'vendor'])->name('vendor.index');
+    Route::post('/vendor/{id}/status', [PenggunaController::class, 'ubahStatusVendor'])->whereNumber('id')->name('vendor.status');
+    Route::get('/pelanggan', [PenggunaController::class, 'pelanggan'])->name('pelanggan.index');
+    Route::post('/pelanggan/{id}/status', [PenggunaController::class, 'ubahStatusPelanggan'])->whereNumber('id')->name('pelanggan.status');
 });
 
 // Sisi pelanggan

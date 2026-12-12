@@ -19,6 +19,7 @@ class Pelanggan extends Authenticatable
         'foto_ktp_url',
         'link_medsos',
         'status_verifikasi',
+        'status_aktif' => 'boolean',
         'setuju_disclaimer',
         'tanggal_setuju_disclaimer',
         'tanggal_registrasi',
@@ -29,6 +30,7 @@ class Pelanggan extends Authenticatable
     protected $casts = [
         'password' => 'hashed',
         'setuju_disclaimer' => 'boolean',
+        'status_aktif' => 'boolean',
         'tanggal_setuju_disclaimer' => 'datetime',
         'tanggal_registrasi' => 'datetime',
     ];
