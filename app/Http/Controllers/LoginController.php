@@ -32,6 +32,9 @@ class LoginController extends Controller
             $kredensial['status_aktif'] = true;   // hanya vendor aktif
             $ingat = false;                       // tabel vendor tidak punya remember_token
         } else {
+            if ($peran === 'pelanggan') {
+                $kredensial['status_aktif'] = true;   // hanya pelanggan aktif
+            }
             $ingat = $request->boolean('ingat');
         }
 
