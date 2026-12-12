@@ -38,13 +38,13 @@ class VendorController extends Controller
             });
         }
 
-        $vendors = $q->withMin('paketLayanan', 'harga')->get();
+        $vendors = $q->withMin(['paketLayanan' => fn ($p) => $p->where('status_aktif', true)], 'harga')->get();
 
         return view('vendor.index', ['kategoriJasas' => $kategori, 'vendors' => $vendors]);    }
 
     public function show($id)
     {
-        $vendor = Vendor::with(['kategori', 'paketLayanan'])
+        $vendor = Vendor::with(['kategori', 'paketLayanan' => fn ($p) => $p->where('status_aktif', true)])
             ->where('status_aktif', true)
             ->findOrFail($id);
 
