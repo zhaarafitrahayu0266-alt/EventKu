@@ -16,6 +16,7 @@ use App\Http\Controllers\Vendor\PengajuanMasukController;
 use App\Http\Controllers\UlasanVendorController;
 use App\Http\Controllers\Vendor\PendapatanController;
 use App\Http\Controllers\Vendor\DashboardController;
+use App\Http\Controllers\Vendor\PaketLayananController;
 
 // Beranda
 Route::get('/', fn () => view('beranda', [
@@ -65,6 +66,13 @@ Route::middleware('auth:vendor')->prefix('vendor')->group(function () {
     Route::get('/pendapatan', [PendapatanController::class, 'index'])->name('pendapatan.index');
     Route::post('/pendapatan/rekening', [PendapatanController::class, 'simpanRekening'])->name('pendapatan.rekening');
     Route::post('/pendapatan/ajukan', [PendapatanController::class, 'ajukan'])->name('pendapatan.ajukan');
+
+        Route::get('/paket', [PaketLayananController::class, 'index'])->name('paket.index');
+    Route::get('/paket/tambah', [PaketLayananController::class, 'create'])->name('paket.create');
+    Route::post('/paket', [PaketLayananController::class, 'store'])->name('paket.store');
+    Route::get('/paket/{id}/ubah', [PaketLayananController::class, 'edit'])->whereNumber('id')->name('paket.edit');
+    Route::put('/paket/{id}', [PaketLayananController::class, 'update'])->whereNumber('id')->name('paket.update');
+    Route::delete('/paket/{id}', [PaketLayananController::class, 'destroy'])->whereNumber('id')->name('paket.destroy'); 
 });
 
 // Sisi admin (placeholder)
