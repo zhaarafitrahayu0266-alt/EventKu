@@ -88,6 +88,9 @@ Route::get('/dashboard', [VendorDashboardController::class, 'index'])->name('ven
 // Sisi admin
 Route::middleware('auth:admin')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/pencairan', [\App\Http\Controllers\Admin\PencairanController::class, 'index'])->name('pencairan.index');
+    Route::post('/pencairan/{id}/setujui', [\App\Http\Controllers\Admin\PencairanController::class, 'setujui'])->name('pencairan.setujui');
+    Route::post('/pencairan/{id}/tolak', [\App\Http\Controllers\Admin\PencairanController::class, 'tolak'])->name('pencairan.tolak');
 
     // ===== Aura: kelola vendor dan pelanggan =====
     Route::get('/vendor', [PenggunaController::class, 'vendor'])->name('vendor.index');
