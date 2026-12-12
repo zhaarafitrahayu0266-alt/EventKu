@@ -15,6 +15,7 @@ use App\Http\Controllers\Vendor\KalenderController;
 use App\Models\KategoriJasa;
 use App\Http\Controllers\Vendor\PengajuanMasukController;
 use App\Http\Controllers\UlasanVendorController;
+use App\Http\Controllers\PembatalanController;
 
 // Beranda
 Route::get('/', fn () => view('beranda', [
@@ -87,6 +88,7 @@ Route::middleware('auth:pelanggan')->group(function () {
         Route::post('/{acara}/ajukan', [AcaraController::class, 'ajukan'])->name('ajukan');
         Route::post('/{acara}/bayar-dp', [PembayaranController::class, 'bayarDp'])->name('bayar-dp');
         Route::post('/{acara}/bayar-pelunasan', [PembayaranController::class, 'bayarPelunasan'])->name('bayar-pelunasan');
+        Route::post('/{acara}/batal', [PembatalanController::class, 'batal'])->name('batal');
     });
 
     // ===== Aura: riwayat pesanan pelanggan =====
