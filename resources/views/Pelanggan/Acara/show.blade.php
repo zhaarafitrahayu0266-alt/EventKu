@@ -134,6 +134,34 @@
         @endif
 
         <div class="tombol">
+            @php $daftarUlasan = app(\App\Services\UlasanService::class)->daftar($acara->id_acara); @endphp
+@if ($daftarUlasan->isNotEmpty())
+    <div style="margin-top:18px">
+        <b>Ulasan vendor</b>
+        @foreach ($daftarUlasan as $u)
+            <div style="border:1px solid #e3e8f0;border-radius:10px;padding:12px;margin-top:8px">
+                <div><b>{{ $u->nama_vendor }}</b></div>
+                @if ($u->rating)
+                    <div>{{ str_repeat('★', $u->rating) }}{{ str_repeat('☆', 5 - $u->rating) }}</div>
+                    @if ($u->komentar) <div>{{ $u->komentar }}</div> @endif
+                @else
+                    <form method="POST" action="{{ route('acara.ulasan', [$acara, $u->id_sub_pesanan]) }}">
+                        @csrf
+                        <select name="rating" required style="padding:8px;border-radius:8px;border:1px solid #e3e8f0">
+                            <option value="">Rating</option>
+                            @for ($i = 5; $i >= 1; $i--)
+                                <option value="{{ $i }}">{{ $i }} ★</option>
+                            @endfor
+                        </select>
+                        <input type="text" name="komentar" maxlength="1000" placeholder="Komentar (opsional)"
+                               style="padding:8px;border-radius:8px;border:1px solid #e3e8f0;width:60%">
+                        <button class="btn" type="submit">Kirim ulasan</button>
+                    </form>
+                @endif
+            </div>
+        @endforeach
+    </div>
+@endif
             @if ($bolehUbah)
                 <a class="btn" href="{{ route('vendor.index', ['tanggal' => $acara->tanggal_acara->toDateString()]) }}">+ Tambah vendor</a>
                 @if ($adaDraft)
