@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\KategoriController;
 use App\Http\Controllers\Admin\TransaksiController;
+use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\Vendor\RegisterController;
 use App\Http\Controllers\Vendor\KalenderController;
 use App\Models\KategoriJasa;
@@ -101,6 +102,8 @@ Route::middleware('auth:admin')->prefix('admin')->name('admin.')->group(function
     // ===== Aura: monitoring transaksi dan escrow =====
     Route::get('/transaksi', [TransaksiController::class, 'pembayaran'])->name('transaksi.index');
     Route::get('/escrow', [TransaksiController::class, 'escrow'])->name('escrow.index');
+    // ===== Aura: laporan pendapatan platform =====
+    Route::get('/laporan/pendapatan', [LaporanController::class, 'pendapatan'])->name('laporan.pendapatan');
 });
 
 // Sisi pelanggan
