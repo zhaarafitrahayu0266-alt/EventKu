@@ -85,5 +85,6 @@ Route::middleware('auth:pelanggan')->group(function () {
         Route::get('/{acara}', [AcaraController::class, 'show'])->name('show');
         Route::post('/{acara}/ajukan', [AcaraController::class, 'ajukan'])->name('ajukan');
         Route::post('/{acara}/bayar-dp', [PembayaranController::class, 'bayarDp'])->name('bayar-dp');
+        Route::post('/{acara}/bayar-pelunasan', [PembayaranController::class, 'bayarPelunasan'])->name('bayar-pelunasan');
     });
 });

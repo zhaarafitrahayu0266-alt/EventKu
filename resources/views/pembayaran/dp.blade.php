@@ -8,7 +8,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Bayar DP — EventKu</title>
+    <title>Pembayaran — EventKu</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
         *{box-sizing:border-box;margin:0;padding:0}
@@ -51,7 +51,7 @@
 
     <main>
         <a href="{{ route('acara.show', $acara) }}" class="kembali">← Kembali ke acara</a>
-        <h1>Bayar DP</h1>
+        <h1>{{ $jenis === 'dp' ? 'Bayar DP' : 'Pelunasan' }}</h1>
         <div class="meta">{{ $acara->nama_acara }} · {{ $acara->tanggal_acara->locale('id')->translatedFormat('d F Y') }}</div>
 
         <div class="kartu">
@@ -64,8 +64,8 @@
             @endforeach
 
             <div class="baris"><span>Total</span><span>{{ $rp($pesanan->total_harga) }}</span></div>
-            <div class="baris"><span>Pelunasan (nanti)</span><span>{{ $rp($pesanan->nominal_pelunasan) }}</span></div>
-            <div class="baris dp"><span>DP sekarang</span><strong>{{ $rp($nominal) }}</strong></div>
+            <div class="baris"><span>{{ $jenis === 'dp' ? 'Pelunasan (nanti)' : 'DP sudah dibayar' }}</span><span>{{ $rp($jenis === 'dp' ? $pesanan->nominal_pelunasan : $pesanan->nominal_dp) }}</span></div>
+            <div class="baris dp"><span>Dibayar sekarang</span><strong>{{ $rp($nominal) }}</strong></div>
 
             <button type="button" id="bayar" class="bayar">Bayar sekarang</button>
             <a href="{{ route('acara.cek-bayar', $acara) }}" class="cek">Saya sudah membayar</a>

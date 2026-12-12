@@ -121,7 +121,15 @@
         <div class="baris"><span>Total</span><span>{{ $rp($pesanan->total_harga) }}</span></div>
         <div class="baris"><span>DP ({{ \App\Services\PesananService::PERSEN_DP }}%)</span><span>{{ $rp($pesanan->nominal_dp) }}</span></div>
         <div class="baris"><span>Pelunasan</span><span>{{ $rp($pesanan->nominal_pelunasan) }}</span></div>
-        <div class="baris besar"><span>Bayar DP dulu</span><span>{{ $rp($pesanan->nominal_dp) }}</span></div>
+
+        @if ($pesanan->status === 'lunas')
+            <div class="baris besar"><span>Status</span><span>Lunas</span></div>
+        @elseif ($pesanan->status === 'dp_dibayar')
+            <div class="baris besar"><span>Sisa pelunasan</span><span>{{ $rp($pesanan->nominal_pelunasan) }}</span></div>
+            <div class="baris"><span>Jatuh tempo</span><span>{{ \Illuminate\Support\Carbon::parse($pesanan->jatuh_tempo_pelunasan ?? \App\Http\Controllers\PembayaranController::jatuhTempo($acara))->format('d M Y') }}</span></div>
+        @else
+            <div class="baris besar"><span>Bayar DP dulu</span><span>{{ $rp($pesanan->nominal_dp) }}</span></div>
+        @endif
 
         <div class="tombol">
             @if ($bolehUbah)
@@ -139,12 +147,15 @@
                     @csrf
                     <button class="btn btn-fill" type="submit">Bayar DP {{ $rp($pesanan->nominal_dp) }}</button>
                 </form>
+            @elseif ($pesanan->status === 'dp_dibayar')
+                <form method="POST" action="{{ route('acara.bayar-pelunasan', $acara) }}">
+                    @csrf
+                    <button class="btn btn-fill" type="submit">Bayar pelunasan</button>
+                </form>
             @endif
         </div>
 
-        @if ($pesanan->status === 'dp_dibayar')
-            <p class="catatan" style="margin-top:14px;margin-bottom:0">DP sudah dibayar. Tinggal pelunasan.</p>
-        @elseif ($pesanan->status !== 'menunggu_dp')
+        @if (! in_array($pesanan->status, ['menunggu_dp', 'dp_dibayar', 'lunas']))
             <p class="catatan" style="margin-top:14px;margin-bottom:0">Pembayaran DP dibuka setelah semua vendor menerima pengajuan.</p>
         @endif
     </aside>
