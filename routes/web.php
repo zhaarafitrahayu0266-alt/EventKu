@@ -12,6 +12,7 @@ use App\Http\Controllers\Pelanggan\AcaraController;
 use App\Http\Controllers\Vendor\RegisterController;
 use App\Http\Controllers\Vendor\KalenderController;
 use App\Models\KategoriJasa;
+use App\Http\Controllers\Vendor\PengajuanMasukController;
 
 // Beranda
 Route::get('/', fn () => view('beranda', [
@@ -44,9 +45,10 @@ Route::post('/keluar', [LoginController::class, 'keluar'])->name('keluar');
 
 // Sisi vendor
 Route::middleware('auth:vendor')->prefix('vendor')->group(function () {
-    Route::redirect('/', '/vendor/pengajuan-masuk');
-    Route::get('/pengajuan-masuk', fn () => 'Dashboard vendor: segera dibuat')->name('vendor.pengajuan');
-    Route::get('/portofolio', [PortofolioController::class, 'index'])->name('portofolio.index');
+Route::redirect('/', '/vendor/pengajuan-masuk')->name('vendor.pengajuan');
+    Route::get('/pengajuan-masuk', [PengajuanMasukController::class, 'index'])->name('pengajuan.index');
+    Route::post('/pengajuan-masuk/{id}/terima', [PengajuanMasukController::class, 'terima'])->whereNumber('id')->name('pengajuan.terima');
+    Route::post('/pengajuan-masuk/{id}/tolak', [PengajuanMasukController::class, 'tolak'])->whereNumber('id')->name('pengajuan.tolak');    Route::get('/portofolio', [PortofolioController::class, 'index'])->name('portofolio.index');
     Route::post('/portofolio', [PortofolioController::class, 'store'])->name('portofolio.store');
     Route::delete('/portofolio/{portofolio}', [PortofolioController::class, 'destroy'])->name('portofolio.destroy');
 
