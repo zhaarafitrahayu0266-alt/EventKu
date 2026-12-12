@@ -149,7 +149,7 @@ final class PembatalanService
             if ($sudahCair) {
                 throw new DomainException('Dana sudah dicairkan, pembatalan harus diproses admin.');
             }
-
+            $this->pastikanTidakMelebihiPencairan($idSub, $idVendor);
             // Sudah lunas: kembalikan seluruh subtotal. Baru DP: kembalikan DP bagian vendor ini.
             $persenTerbayar = $pesanan->status === 'lunas' ? 100 : PesananService::PERSEN_DP;
             $refund = round($sub->subtotal * $persenTerbayar / 100, 2);
@@ -183,6 +183,41 @@ final class PembatalanService
 
             return DB::table('pembatalan')->where('id_pembatalan', $idPembatalan)->first();
         });
+    }
+
+        /** Tolak pembatalan kalau dana pesanan ini sudah diajukan untuk dicairkan. */
+    private function pastikanTidakMelebihiPencairan(int $idSub, int $idVendor): void
+    {
+        // Kunci baris vendor, sama seperti saat vendor mengajukan pencairan
+        DB::table('vendor')->where('id_vendor', $idVendor)->lockForUpdate()->first();
+
+        $statusDana = ['dapat_dicairkan', 'dicairkan'];
+
+        $danaPesananIni = (float) DB::table('transaksi_escrow')
+            ->where('id_sub_pesanan', $idSub)
+            ->whereIn('status', $statusDana)
+            ->sum('nominal_bersih_vendor');
+
+        if ($danaPesananIni <= 0) {
+            return;
+        }
+
+        $totalDana = (float) DB::table('transaksi_escrow as t')
+            ->join('sub_pesanan as s', 's.id_sub_pesanan', '=', 't.id_sub_pesanan')
+            ->where('s.id_vendor', $idVendor)
+            ->whereIn('t.status', $statusDana)
+            ->sum('t.nominal_bersih_vendor');
+
+        $diajukan = (float) DB::table('pengajuan_pencairan_dana')
+            ->where('id_vendor', $idVendor)
+            ->where('status', '!=', 'ditolak')
+            ->sum('nominal_diajukan');
+
+        if ($totalDana - $danaPesananIni < $diajukan) {
+            throw new DomainException(
+                'Dana pesanan ini sudah masuk pengajuan pencairan. Hubungi admin untuk membatalkannya.'
+            );
+        }
     }
 
     /** Simpan baris pembatalan, plus catatan refund (pending sampai admin mengembalikan dana). */
