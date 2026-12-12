@@ -133,8 +133,20 @@
                     </form>
                 @endif
             @endif
+
+            @if ($pesanan->status === 'menunggu_dp')
+                <form method="POST" action="{{ route('acara.bayar-dp', $acara) }}">
+                    @csrf
+                    <button class="btn btn-fill" type="submit">Bayar DP {{ $rp($pesanan->nominal_dp) }}</button>
+                </form>
+            @endif
         </div>
-        <p class="catatan" style="margin-top:14px;margin-bottom:0">Pembayaran DP dibuka setelah semua vendor menerima pengajuan.</p>
+
+        @if ($pesanan->status === 'dp_dibayar')
+            <p class="catatan" style="margin-top:14px;margin-bottom:0">DP sudah dibayar. Tinggal pelunasan.</p>
+        @elseif ($pesanan->status !== 'menunggu_dp')
+            <p class="catatan" style="margin-top:14px;margin-bottom:0">Pembayaran DP dibuka setelah semua vendor menerima pengajuan.</p>
+        @endif
     </aside>
 </div>
 @endsection

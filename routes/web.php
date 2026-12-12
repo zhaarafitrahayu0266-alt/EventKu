@@ -43,6 +43,7 @@ Route::middleware('guest:pelanggan,vendor,admin')->group(function () {
 
 // Keluar (semua peran)
 Route::post('/keluar', [LoginController::class, 'keluar'])->name('keluar');
+Route::post('/midtrans/notifikasi', [PembayaranController::class, 'notifikasi']);
 
 // Sisi vendor
 Route::middleware('auth:vendor')->prefix('vendor')->group(function () {
@@ -79,8 +80,10 @@ Route::middleware('auth:pelanggan')->group(function () {
         Route::post('/item', [AcaraController::class, 'itemStore'])->name('item.store');
         Route::delete('/item/{item}', [AcaraController::class, 'itemDestroy'])->name('item.destroy');
         Route::delete('/vendor/{sub}', [AcaraController::class, 'subDestroy'])->name('sub.destroy');
+        Route::get('/{acara}/cek-pembayaran', [PembayaranController::class, 'cekStatus'])->name('cek-bayar');
         // {acara} harus paling bawah
         Route::get('/{acara}', [AcaraController::class, 'show'])->name('show');
         Route::post('/{acara}/ajukan', [AcaraController::class, 'ajukan'])->name('ajukan');
+        Route::post('/{acara}/bayar-dp', [PembayaranController::class, 'bayarDp'])->name('bayar-dp');
     });
 });
