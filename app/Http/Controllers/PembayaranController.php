@@ -131,7 +131,7 @@ class PembayaranController extends Controller
 
         $sah = hash(
             'sha512',
-            ($d['order_id'] ?? '') . ($d['status_code'] ?? '') . ($d['gross_amount'] ?? '') . config('midtrans.server_key')
+            ($d['order_id'] ?? '') . ($d['status_code'] ?? '') . ($d['gross_amount'] ?? '') . config('midtrans.signature_secret')
         );
 
         if (! hash_equals($sah, (string) ($d['signature_key'] ?? ''))) {
@@ -142,7 +142,7 @@ class PembayaranController extends Controller
 
         return response()->json(['ok' => true]);
     }
-
+    
     /** Dipakai bersama oleh webhook dan cekStatus. Aman dipanggil berulang. */
     private function terapkanStatus(array $d): void
     {
