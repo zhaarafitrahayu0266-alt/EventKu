@@ -2,19 +2,19 @@
 
 namespace App\Services;
 
+use App\Models\PesananInduk;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Vendor menerima atau menolak pengajuan (sub_pesanan).
- * Nilai status ada di konstanta supaya mudah disesuaikan dengan kesepakatan kelompok.
+ * Status induk (draft / menunggu_dp) dihitung ulang oleh PesananService.
  */
 final class ResponPengajuan
 {
     public const MENUNGGU = 'menunggu';
-    public const DIKONFIRMASI = 'dikonfirmasi';
+    public const DIKONFIRMASI = 'diterima'; // disamakan dengan PesananService
     public const DITOLAK = 'ditolak';
-    public const INDUK_MENUNGGU_DP = 'menunggu_dp';
 
     public function terima(int $idSub, int $idVendor): void
     {
@@ -47,30 +47,28 @@ final class ResponPengajuan
                 'keterangan' => 'Acara: ' . $acara->nama_acara,
             ]);
 
-            // Semua vendor di pesanan ini sudah konfirmasi, maka pelanggan boleh bayar DP
-            $belum = DB::table('sub_pesanan')
-                ->where('id_pesanan_induk', $sub->id_pesanan_induk)
-                ->where('status', '!=', self::DIKONFIRMASI)
-                ->count();
-
-            if ($belum === 0) {
-                DB::table('pesanan_induk')
-                    ->where('id_pesanan_induk', $sub->id_pesanan_induk)
-                    ->update(['status' => self::INDUK_MENUNGGU_DP]);
-            }
+            $this->hitungUlangPesanan($sub->id_pesanan_induk);
         });
     }
 
     public function tolak(int $idSub, int $idVendor): void
     {
         DB::transaction(function () use ($idSub, $idVendor) {
-            $this->ambilDanKunci($idSub, $idVendor);
+            $sub = $this->ambilDanKunci($idSub, $idVendor);
 
             DB::table('sub_pesanan')->where('id_sub_pesanan', $idSub)->update([
                 'status' => self::DITOLAK,
                 'waktu_update_status' => now(),
             ]);
+
+            $this->hitungUlangPesanan($sub->id_pesanan_induk);
         });
+    }
+
+    /** Total, DP, dan status induk (draft / menunggu_dp) dihitung di PesananService. */
+    private function hitungUlangPesanan(int $idPesananInduk): void
+    {
+        app(PesananService::class)->hitungUlang(PesananInduk::findOrFail($idPesananInduk));
     }
 
     private function ambilDanKunci(int $idSub, int $idVendor): object
