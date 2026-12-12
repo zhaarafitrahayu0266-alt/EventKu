@@ -37,12 +37,12 @@ class AcaraController extends Controller
             ->orderBy('tanggal_acara')
             ->get();
 
-        return view('pelanggan.acara.index', compact('daftar'));
+        return view('Pelanggan.Acara.index', compact('daftar'));
     }
 
     public function create()
     {
-        return view('pelanggan.acara.create');
+        return view('Pelanggan.Acara.create');
     }
 
     public function store(Request $request)
@@ -85,7 +85,7 @@ class AcaraController extends Controller
             ? PaketLayanan::with('vendor')->where('status_aktif', true)->orderBy('id_vendor')->get()
             : collect();
 
-        return view('pelanggan.acara.show', compact('acara', 'paketSementara'));
+        return view('Pelanggan.Acara.show', compact('acara', 'paketSementara'));
     }
 
     /** Dipanggil tombol "Tambahkan ke acara" di katalog (route: acara.item.store). */
