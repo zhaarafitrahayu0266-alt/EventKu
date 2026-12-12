@@ -69,10 +69,22 @@ class VendorController extends Controller
 
     public function show($id)
     {
-        $vendor = Vendor::with(['kategori', 'paketLayanan'])
+        $vendor = Vendor::with([
+                'kategori',
+                'portofolio',
+                'paketLayanan' => fn ($p) => $p->where('status_aktif', true),
+            ])
+            ->withAvg('ulasan', 'rating')
+            ->withCount('ulasan')
             ->where('status_aktif', true)
             ->findOrFail($id);
 
-        return view('vendor.show', compact('vendor'));
+        $ulasan = $vendor->ulasan()
+            ->with('subPesanan.acara.pelanggan')
+            ->orderByDesc('tanggal_ulasan')
+            ->take(10)
+            ->get();
+
+        return view('vendor.show', compact('vendor', 'ulasan'));
     }
 }

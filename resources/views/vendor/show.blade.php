@@ -47,6 +47,15 @@
         .paket .hrg{font-size:18px;font-weight:800;color:var(--brand-dark);margin:6px 0 8px}
         .paket p{font-size:12.5px;line-height:1.6;color:var(--muted)}
         .kosong{text-align:center;padding:40px 16px;background:var(--bg);border-radius:12px;color:var(--muted);font-size:13px}
+        .ringkas{font-size:14px;color:var(--muted);margin-bottom:14px}
+        .ringkas b{color:var(--ink);font-size:20px}
+        .ulasan-list{display:grid;gap:12px}
+        .ulasan{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+        .ulasan .atas{display:flex;justify-content:space-between;gap:12px;font-size:13px;font-weight:700}
+        .ulasan .bintang{color:#e0a100;letter-spacing:1px}
+        .ulasan .meta{font-size:12px;color:var(--muted);margin:2px 0 8px}
+        .ulasan p{font-size:13px;line-height:1.6;color:#3b4a60}
+        .ulasan .balasan{margin-top:10px;padding:10px 12px;background:var(--bg);border-radius:8px;font-size:12.5px}
 
         /* Footer */
         footer{border-top:1px solid var(--line);padding:32px 0;font-size:12.5px;color:var(--muted)}
@@ -151,6 +160,30 @@
                     </div>
                 @endforeach            
             </div>
+        @endif
+        <h2 class="sub">Ulasan</h2>
+        @if($vendor->ulasan_count)
+            <div class="ringkas">
+                <b>★ {{ number_format($vendor->ulasan_avg_rating, 1) }}</b>
+                dari {{ $vendor->ulasan_count }} ulasan
+            </div>
+            <div class="ulasan-list">
+                @foreach($ulasan as $u)
+                    <div class="ulasan">
+                        <div class="atas">
+                            <span>{{ \Illuminate\Support\Str::words(optional($u->subPesanan?->acara?->pelanggan)->nama ?? 'Pelanggan', 1, '') }}</span>
+                            <span class="bintang">{{ str_repeat('★', $u->rating) }}{{ str_repeat('☆', 5 - $u->rating) }}</span>
+                        </div>
+                        <div class="meta">{{ $u->tanggal_ulasan?->translatedFormat('d F Y') }}</div>
+                        @if($u->komentar)<p>{{ $u->komentar }}</p>@endif
+                        @if($u->balasan_vendor)
+                            <div class="balasan"><b>Balasan vendor:</b> {{ $u->balasan_vendor }}</div>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        @else
+            <div class="kosong">Belum ada ulasan untuk vendor ini.</div>
         @endif
     </div>
 </main>
