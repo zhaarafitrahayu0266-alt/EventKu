@@ -22,6 +22,7 @@ use App\Http\Controllers\Vendor\DashboardController as VendorDashboardController
 use App\Http\Controllers\Vendor\PaketLayananController;
 use App\Http\Controllers\Vendor\PembatalanVendorController;
 use App\Http\Controllers\PembatalanController;
+use App\Http\Controllers\UlasanPelangganController;
 
 // Beranda
 Route::get('/', fn () => view('beranda', [
@@ -116,6 +117,7 @@ Route::middleware('auth:pelanggan')->group(function () {
         Route::post('/{acara}/bayar-dp', [PembayaranController::class, 'bayarDp'])->name('bayar-dp');
         Route::post('/{acara}/bayar-pelunasan', [PembayaranController::class, 'bayarPelunasan'])->name('bayar-pelunasan');
         Route::post('/{acara}/batal', [PembatalanController::class, 'batal'])->name('batal');
+        Route::post('/{acara}/ulasan/{sub}', [UlasanPelangganController::class, 'simpan'])->whereNumber('sub')->name('ulasan');
     });
 
     // ===== Aura: riwayat pesanan pelanggan =====
