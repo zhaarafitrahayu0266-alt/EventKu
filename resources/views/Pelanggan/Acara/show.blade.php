@@ -34,8 +34,7 @@
     $rp = fn ($n) => 'Rp '.number_format($n, 0, ',', '.');
     $kelas = ['draft' => '', 'menunggu' => 'warn', 'diterima' => 'ok', 'ditolak' => 'bad', 'kedaluwarsa' => 'bad', 'dibatalkan' => 'bad', 'selesai' => 'ok'];
     $teks = ['draft' => 'Belum diajukan', 'menunggu' => 'Menunggu vendor', 'diterima' => 'Diterima', 'ditolak' => 'Ditolak', 'kedaluwarsa' => 'Tidak dijawab', 'dibatalkan' => 'Dibatalkan', 'selesai' => 'Selesai'];
-    $bolehUbah = $pesanan && $pesanan->status === 'draft';
-    $adaDraft = $acara->subPesanan->where('status', 'draft')->isNotEmpty();
+    $bolehUbah = $pesanan && in_array($pesanan->status, \App\Services\PesananService::BISA_DIUBAH, true);    $adaDraft = $acara->subPesanan->where('status', 'draft')->isNotEmpty();
 @endphp
 
 <div class="kepala">

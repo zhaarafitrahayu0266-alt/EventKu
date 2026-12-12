@@ -21,6 +21,9 @@ class PesananService
 {
     public const PERSEN_DP = 30;
 
+    /** Status pesanan induk yang masih boleh diubah pelanggan */
+    public const BISA_DIUBAH = ['draft', 'menunggu_dp'];
+
     /** Status sub-pesanan yang ikut dihitung ke total */
     public const STATUS_AKTIF = ['draft', 'menunggu', 'diterima'];
 
@@ -50,8 +53,8 @@ class PesananService
     {
         $pesanan = $acara->pesananInduk;
 
-        if (! $pesanan || $pesanan->status !== 'draft') {
-            throw new RuntimeException('Acara ini tidak bisa diubah lagi karena sudah diajukan atau dibayar.');
+        if (! $pesanan || ! in_array($pesanan->status, self::BISA_DIUBAH, true)) {
+            throw new RuntimeException('Acara ini tidak bisa diubah lagi.');
         }
         if (! $paket->status_aktif) {
             throw new RuntimeException('Paket ini sedang tidak tersedia.');
@@ -62,7 +65,15 @@ class PesananService
             throw new RuntimeException('Vendor paket ini sedang tidak aktif.');
         }
 
-        // TODO (koordinasi dengan B): cek kalender_ketersediaan vendor pada tanggal acara.
+        $terisi = DB::table('kalender_ketersediaan')
+            ->where('id_vendor', $paket->id_vendor)
+            ->whereDate('tanggal', $acara->tanggal_acara)
+            ->whereIn('status', ['dipesan', 'libur'])
+            ->exists();
+
+        if ($terisi) {
+            throw new RuntimeException('Vendor ini tidak tersedia pada tanggal acaramu.');
+        }
 
         return DB::transaction(function () use ($acara, $paket, $pesanan, $jumlah) {
             $sub = SubPesanan::where('id_acara', $acara->id_acara)
@@ -71,7 +82,7 @@ class PesananService
                 ->first();
 
             if ($sub && $sub->status !== 'draft') {
-                throw new RuntimeException('Vendor ini sudah diajukan untuk acara ini. Tunggu jawabannya dulu.');
+                throw new RuntimeException('Vendor ini sudah diajukan untuk acara ini.');
             }
 
             if (! $sub) {
@@ -105,7 +116,7 @@ class PesananService
         $sub = $item->subPesanan;
         $pesanan = $sub->pesananInduk;
 
-        if ($pesanan->status !== 'draft' || $sub->status !== 'draft') {
+        if (! in_array($pesanan->status, self::BISA_DIUBAH, true) || $sub->status !== 'draft') {
             throw new RuntimeException('Item ini tidak bisa dihapus lagi.');
         }
 
@@ -124,7 +135,8 @@ class PesananService
     {
         $pesanan = $sub->pesananInduk;
 
-        if ($pesanan->status !== 'draft' || ! in_array($sub->status, self::STATUS_BOLEH_HAPUS, true)) {
+        if (! in_array($pesanan->status, self::BISA_DIUBAH, true)
+            || ! in_array($sub->status, self::STATUS_BOLEH_HAPUS, true)) {
             throw new RuntimeException('Vendor ini tidak bisa dihapus dari acara.');
         }
 
@@ -177,12 +189,13 @@ class PesananService
         return $draft->count();
     }
 
-    /** Hitung ulang subtotal tiap vendor, total, DP 30%, dan pelunasan. */
+    /** Hitung ulang subtotal, total, DP, pelunasan, dan status pesanan. */
     public function hitungUlang(PesananInduk $pesanan): void
     {
         $total = 0;
+        $subs = $pesanan->subPesanan()->with('item')->get();
 
-        foreach ($pesanan->subPesanan()->with('item')->get() as $sub) {
+        foreach ($subs as $sub) {
             $subtotal = $sub->item->sum(fn ($i) => $i->jumlah * $i->harga_satuan);
             $sub->update(['subtotal' => $subtotal]);
 
@@ -193,10 +206,18 @@ class PesananService
 
         $dp = round($total * self::PERSEN_DP / 100, 2);
 
-        $pesanan->update([
+        $data = [
             'total_harga'       => $total,
             'nominal_dp'        => $dp,
             'nominal_pelunasan' => $total - $dp,
-        ]);
+        ];
+
+        // DP dibuka hanya kalau semua vendor di acara ini sudah menerima
+        if (in_array($pesanan->status, self::BISA_DIUBAH, true)) {
+            $siap = $subs->isNotEmpty() && $subs->every(fn ($s) => $s->status === 'diterima');
+            $data['status'] = $siap ? 'menunggu_dp' : 'draft';
+        }
+
+        $pesanan->update($data);
     }
 }
