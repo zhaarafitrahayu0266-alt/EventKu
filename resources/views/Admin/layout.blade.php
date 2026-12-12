@@ -51,6 +51,7 @@
             <a href="{{ route('admin.kategori.index') }}" class="{{ request()->routeIs('admin.kategori.*') ? 'aktif' : '' }}">Kategori</a>
             <a href="{{ route('admin.transaksi.index') }}" class="{{ request()->routeIs('admin.transaksi.*') ? 'aktif' : '' }}">Transaksi</a>
             <a href="{{ route('admin.escrow.index') }}" class="{{ request()->routeIs('admin.escrow.*') ? 'aktif' : '' }}">Escrow</a>
+            <a href="{{ route('admin.laporan.pendapatan') }}" class="{{ request()->routeIs('admin.laporan.*') ? 'aktif' : '' }}">Laporan</a>
         </nav>
         <div class="aksi">
             <span>{{ auth('admin')->user()->nama }}</span>
