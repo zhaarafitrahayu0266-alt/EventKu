@@ -13,6 +13,7 @@ use App\Http\Controllers\Pelanggan\RiwayatPesananController;
 use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\KategoriController;
+use App\Http\Controllers\Admin\TransaksiController;
 use App\Http\Controllers\Vendor\RegisterController;
 use App\Http\Controllers\Vendor\KalenderController;
 use App\Models\KategoriJasa;
@@ -97,6 +98,9 @@ Route::middleware('auth:admin')->prefix('admin')->name('admin.')->group(function
     Route::post('/kategori', [KategoriController::class, 'store'])->name('kategori.store');
     Route::put('/kategori/{id}', [KategoriController::class, 'update'])->whereNumber('id')->name('kategori.update');
     Route::post('/kategori/{id}/status', [KategoriController::class, 'ubahStatus'])->whereNumber('id')->name('kategori.status');
+    // ===== Aura: monitoring transaksi dan escrow =====
+    Route::get('/transaksi', [TransaksiController::class, 'pembayaran'])->name('transaksi.index');
+    Route::get('/escrow', [TransaksiController::class, 'escrow'])->name('escrow.index');
 });
 
 // Sisi pelanggan

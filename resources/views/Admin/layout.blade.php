@@ -49,6 +49,8 @@
             <a href="{{ route('admin.vendor.index') }}" class="{{ request()->routeIs('admin.vendor.*') ? 'aktif' : '' }}">Vendor</a>
             <a href="{{ route('admin.pelanggan.index') }}" class="{{ request()->routeIs('admin.pelanggan.*') ? 'aktif' : '' }}">Pelanggan</a>
             <a href="{{ route('admin.kategori.index') }}" class="{{ request()->routeIs('admin.kategori.*') ? 'aktif' : '' }}">Kategori</a>
+            <a href="{{ route('admin.transaksi.index') }}" class="{{ request()->routeIs('admin.transaksi.*') ? 'aktif' : '' }}">Transaksi</a>
+            <a href="{{ route('admin.escrow.index') }}" class="{{ request()->routeIs('admin.escrow.*') ? 'aktif' : '' }}">Escrow</a>
         </nav>
         <div class="aksi">
             <span>{{ auth('admin')->user()->nama }}</span>
