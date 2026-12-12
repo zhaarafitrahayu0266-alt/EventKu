@@ -14,6 +14,8 @@ use App\Http\Controllers\Vendor\KalenderController;
 use App\Models\KategoriJasa;
 use App\Http\Controllers\Vendor\PengajuanMasukController;
 use App\Http\Controllers\UlasanVendorController;
+use App\Http\Controllers\Vendor\PendapatanController;
+use App\Http\Controllers\Vendor\DashboardController;
 
 // Beranda
 Route::get('/', fn () => view('beranda', [
@@ -46,15 +48,23 @@ Route::post('/keluar', [LoginController::class, 'keluar'])->name('keluar');
 
 // Sisi vendor
 Route::middleware('auth:vendor')->prefix('vendor')->group(function () {
-Route::redirect('/', '/vendor/pengajuan-masuk')->name('vendor.pengajuan');
+    Route::redirect('/', '/vendor/dashboard')->name('vendor.pengajuan');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('vendor.dashboard');
+
     Route::get('/pengajuan-masuk', [PengajuanMasukController::class, 'index'])->name('pengajuan.index');
     Route::post('/pengajuan-masuk/{id}/terima', [PengajuanMasukController::class, 'terima'])->whereNumber('id')->name('pengajuan.terima');
-    Route::post('/pengajuan-masuk/{id}/tolak', [PengajuanMasukController::class, 'tolak'])->whereNumber('id')->name('pengajuan.tolak');    Route::get('/portofolio', [PortofolioController::class, 'index'])->name('portofolio.index');
+    Route::post('/pengajuan-masuk/{id}/tolak', [PengajuanMasukController::class, 'tolak'])->whereNumber('id')->name('pengajuan.tolak');
+
+    Route::get('/portofolio', [PortofolioController::class, 'index'])->name('portofolio.index');
     Route::post('/portofolio', [PortofolioController::class, 'store'])->name('portofolio.store');
     Route::delete('/portofolio/{portofolio}', [PortofolioController::class, 'destroy'])->name('portofolio.destroy');
 
     Route::get('/kalender', [KalenderController::class, 'index'])->name('kalender.index');
     Route::post('/kalender/toggle', [KalenderController::class, 'toggle'])->name('kalender.toggle');
+
+    Route::get('/pendapatan', [PendapatanController::class, 'index'])->name('pendapatan.index');
+    Route::post('/pendapatan/rekening', [PendapatanController::class, 'simpanRekening'])->name('pendapatan.rekening');
+    Route::post('/pendapatan/ajukan', [PendapatanController::class, 'ajukan'])->name('pendapatan.ajukan');
 });
 
 // Sisi admin (placeholder)
