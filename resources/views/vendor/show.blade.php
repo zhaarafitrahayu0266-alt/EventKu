@@ -140,8 +140,16 @@
                         <h3>{{ $p->nama_paket }}</h3>
                         <div class="hrg">Rp {{ number_format($p->harga, 0, ',', '.') }}</div>
                         <p>{{ $p->deskripsi }}</p>
+
+                        @auth('pelanggan')
+                            <form method="POST" action="{{ route('acara.item.store') }}" style="margin-top:12px">
+                                @csrf
+                                <input type="hidden" name="id_paket" value="{{ $p->id_paket }}">
+                                <button type="submit" class="btn btn-fill">Tambahkan ke acara</button>
+                            </form>
+                        @endauth
                     </div>
-                @endforeach
+                @endforeach            
             </div>
         @endif
     </div>
