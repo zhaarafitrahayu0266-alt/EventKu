@@ -13,8 +13,9 @@ use App\Http\Controllers\Vendor\RegisterController;
 use App\Http\Controllers\Vendor\KalenderController;
 use App\Models\KategoriJasa;
 use App\Http\Controllers\Vendor\PengajuanMasukController;
+use App\Http\Controllers\Vendor\PaketLayananController;
 use App\Http\Controllers\UlasanVendorController;
-
+use App\Http\Controllers\Vendor\DashboardController;
 // Beranda
 Route::get('/', fn () => view('beranda', [
     'kategoriJasas' => KategoriJasa::where('status_aktif', true)->get(),
@@ -46,10 +47,21 @@ Route::post('/keluar', [LoginController::class, 'keluar'])->name('keluar');
 
 // Sisi vendor
 Route::middleware('auth:vendor')->prefix('vendor')->group(function () {
-Route::redirect('/', '/vendor/pengajuan-masuk')->name('vendor.pengajuan');
+    Route::redirect('/', '/vendor/dashboard')->name('vendor.pengajuan');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('vendor.dashboard');
+
     Route::get('/pengajuan-masuk', [PengajuanMasukController::class, 'index'])->name('pengajuan.index');
     Route::post('/pengajuan-masuk/{id}/terima', [PengajuanMasukController::class, 'terima'])->whereNumber('id')->name('pengajuan.terima');
-    Route::post('/pengajuan-masuk/{id}/tolak', [PengajuanMasukController::class, 'tolak'])->whereNumber('id')->name('pengajuan.tolak');    Route::get('/portofolio', [PortofolioController::class, 'index'])->name('portofolio.index');
+    Route::post('/pengajuan-masuk/{id}/tolak', [PengajuanMasukController::class, 'tolak'])->whereNumber('id')->name('pengajuan.tolak');
+
+    Route::get('/paket', [PaketLayananController::class, 'index'])->name('paket.index');
+    Route::get('/paket/tambah', [PaketLayananController::class, 'create'])->name('paket.create');
+    Route::post('/paket', [PaketLayananController::class, 'store'])->name('paket.store');
+    Route::get('/paket/{id}/ubah', [PaketLayananController::class, 'edit'])->whereNumber('id')->name('paket.edit');
+    Route::put('/paket/{id}', [PaketLayananController::class, 'update'])->whereNumber('id')->name('paket.update');
+    Route::delete('/paket/{id}', [PaketLayananController::class, 'destroy'])->whereNumber('id')->name('paket.destroy');
+
+    Route::get('/portofolio', [PortofolioController::class, 'index'])->name('portofolio.index');
     Route::post('/portofolio', [PortofolioController::class, 'store'])->name('portofolio.store');
     Route::delete('/portofolio/{portofolio}', [PortofolioController::class, 'destroy'])->name('portofolio.destroy');
 
