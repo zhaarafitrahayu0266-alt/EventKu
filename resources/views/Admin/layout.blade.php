@@ -45,6 +45,7 @@
     <div class="wrap">
         <a href="{{ route('admin.dashboard') }}" class="logo">EventKu<small>ADMIN</small></a>
         <nav class="menu">
+            <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'aktif' : '' }}">Dashboard</a>
             <a href="{{ route('admin.vendor.index') }}" class="{{ request()->routeIs('admin.vendor.*') ? 'aktif' : '' }}">Vendor</a>
             <a href="{{ route('admin.pelanggan.index') }}" class="{{ request()->routeIs('admin.pelanggan.*') ? 'aktif' : '' }}">Pelanggan</a>
         </nav>
