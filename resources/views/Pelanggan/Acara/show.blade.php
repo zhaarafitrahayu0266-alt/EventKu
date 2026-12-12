@@ -121,7 +121,17 @@
         <div class="baris"><span>Total</span><span>{{ $rp($pesanan->total_harga) }}</span></div>
         <div class="baris"><span>DP ({{ \App\Services\PesananService::PERSEN_DP }}%)</span><span>{{ $rp($pesanan->nominal_dp) }}</span></div>
         <div class="baris"><span>Pelunasan</span><span>{{ $rp($pesanan->nominal_pelunasan) }}</span></div>
-        <div class="baris besar"><span>Bayar DP dulu</span><span>{{ $rp($pesanan->nominal_dp) }}</span></div>
+
+        @if ($pesanan->status === 'lunas')
+            <div class="baris besar"><span>Status</span><span>Lunas</span></div>
+        @elseif ($pesanan->status === 'dp_dibayar')
+            <div class="baris besar"><span>Sisa pelunasan</span><span>{{ $rp($pesanan->nominal_pelunasan) }}</span></div>
+            <div class="baris"><span>Jatuh tempo</span><span>{{ \Illuminate\Support\Carbon::parse($pesanan->jatuh_tempo_pelunasan ?? \App\Http\Controllers\PembayaranController::jatuhTempo($acara))->format('d M Y') }}</span></div>
+                    @elseif ($pesanan->status === 'dibatalkan')
+            <div class="baris besar"><span>Status</span><span>Dibatalkan</span></div>
+        @else
+            <div class="baris besar"><span>Bayar DP dulu</span><span>{{ $rp($pesanan->nominal_dp) }}</span></div>
+        @endif
 
         <div class="tombol">
             @if ($bolehUbah)
@@ -133,8 +143,32 @@
                     </form>
                 @endif
             @endif
+
+            @if ($pesanan->status === 'menunggu_dp')
+                <form method="POST" action="{{ route('acara.bayar-dp', $acara) }}">
+                    @csrf
+                    <button class="btn btn-fill" type="submit">Bayar DP {{ $rp($pesanan->nominal_dp) }}</button>
+                </form>
+            @elseif ($pesanan->status === 'dp_dibayar')
+                <form method="POST" action="{{ route('acara.bayar-pelunasan', $acara) }}">
+                    @csrf
+                    <button class="btn btn-fill" type="submit">Bayar pelunasan</button>
+                </form>
+            @endif
+                        @if (in_array($pesanan->status, \App\Services\PembatalanService::BISA_DIBATALKAN, true))
+                <form method="POST" action="{{ route('acara.batal', $acara) }}"
+                      onsubmit="return confirm('Batalkan acara ini? Refund hanya 30% dari DP yang sudah dibayar.')">
+                    @csrf
+                    <input type="text" name="alasan" maxlength="255" placeholder="Alasan pembatalan (opsional)"
+                           style="width:100%;padding:10px;border:1px solid #e3e8f0;border-radius:8px;margin-bottom:8px;font:inherit">
+                    <button class="btn" type="submit">Batalkan acara</button>
+                </form>
+            @endif
         </div>
-        <p class="catatan" style="margin-top:14px;margin-bottom:0">Pembayaran DP dibuka setelah semua vendor menerima pengajuan.</p>
+
+        @if (! in_array($pesanan->status, ['menunggu_dp', 'dp_dibayar', 'lunas']))
+            <p class="catatan" style="margin-top:14px;margin-bottom:0">Pembayaran DP dibuka setelah semua vendor menerima pengajuan.</p>
+        @endif
     </aside>
 </div>
 @endsection

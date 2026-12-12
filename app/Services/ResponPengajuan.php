@@ -38,15 +38,6 @@ final class ResponPengajuan
                 'waktu_konfirmasi' => now(),
                 'waktu_update_status' => now(),
             ]);
-
-            DB::table('kalender_ketersediaan')->insert([
-                'id_vendor' => $idVendor,
-                'id_sub_pesanan' => $idSub,
-                'tanggal' => $acara->tanggal_acara,
-                'status' => 'dipesan',
-                'keterangan' => 'Acara: ' . $acara->nama_acara,
-            ]);
-
             $this->hitungUlangPesanan($sub->id_pesanan_induk);
         });
     }

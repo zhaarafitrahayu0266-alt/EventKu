@@ -9,6 +9,7 @@ use App\Http\Controllers\ProfilPelangganController;
 use App\Http\Controllers\PortofolioController;
 use App\Http\Controllers\KalenderPublikController;
 use App\Http\Controllers\Pelanggan\AcaraController;
+use App\Http\Controllers\Pelanggan\RiwayatPesananController;
 use App\Http\Controllers\Vendor\RegisterController;
 use App\Http\Controllers\Vendor\KalenderController;
 use App\Models\KategoriJasa;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Vendor\PendapatanController;
 use App\Http\Controllers\Vendor\DashboardController;
 use App\Http\Controllers\Vendor\PaketLayananController;
 use App\Http\Controllers\Vendor\PembatalanVendorController;
+use App\Http\Controllers\PembatalanController;
 
 // Beranda
 Route::get('/', fn () => view('beranda', [
@@ -47,6 +49,7 @@ Route::middleware('guest:pelanggan,vendor,admin')->group(function () {
 
 // Keluar (semua peran)
 Route::post('/keluar', [LoginController::class, 'keluar'])->name('keluar');
+Route::post('/midtrans/notifikasi', [PembayaranController::class, 'notifikasi']);
 
 // Sisi vendor
 Route::middleware('auth:vendor')->prefix('vendor')->group(function () {
@@ -99,8 +102,15 @@ Route::middleware('auth:pelanggan')->group(function () {
         Route::post('/item', [AcaraController::class, 'itemStore'])->name('item.store');
         Route::delete('/item/{item}', [AcaraController::class, 'itemDestroy'])->name('item.destroy');
         Route::delete('/vendor/{sub}', [AcaraController::class, 'subDestroy'])->name('sub.destroy');
+        Route::get('/{acara}/cek-pembayaran', [PembayaranController::class, 'cekStatus'])->name('cek-bayar');
         // {acara} harus paling bawah
         Route::get('/{acara}', [AcaraController::class, 'show'])->name('show');
         Route::post('/{acara}/ajukan', [AcaraController::class, 'ajukan'])->name('ajukan');
+        Route::post('/{acara}/bayar-dp', [PembayaranController::class, 'bayarDp'])->name('bayar-dp');
+        Route::post('/{acara}/bayar-pelunasan', [PembayaranController::class, 'bayarPelunasan'])->name('bayar-pelunasan');
+        Route::post('/{acara}/batal', [PembatalanController::class, 'batal'])->name('batal');
     });
+
+    // ===== Aura: riwayat pesanan pelanggan =====
+    Route::get('/riwayat', [RiwayatPesananController::class, 'index'])->name('riwayat.index');
 });

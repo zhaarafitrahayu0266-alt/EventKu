@@ -189,6 +189,62 @@ class PesananService
         return $draft->count();
     }
 
+    /** Ada vendor di pesanan ini yang tanggalnya sudah terkunci/diblokir oleh pesanan lain? */
+    public function adaBentrokTanggal(int $idPesananInduk): bool
+    {
+        $subs = DB::table('sub_pesanan')
+            ->join('acara', 'acara.id_acara', '=', 'sub_pesanan.id_acara')
+            ->where('sub_pesanan.id_pesanan_induk', $idPesananInduk)
+            ->where('sub_pesanan.status', 'diterima')
+            ->select('sub_pesanan.id_sub_pesanan', 'sub_pesanan.id_vendor', 'acara.tanggal_acara')
+            ->get();
+
+        foreach ($subs as $s) {
+            $bentrok = DB::table('kalender_ketersediaan')
+                ->where('id_vendor', $s->id_vendor)
+                ->whereDate('tanggal', $s->tanggal_acara)
+                ->whereIn('status', ['dipesan', 'libur'])
+                ->where(fn ($q) => $q->whereNull('id_sub_pesanan')->orWhere('id_sub_pesanan', '!=', $s->id_sub_pesanan))
+                ->exists();
+
+            if ($bentrok) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Kunci tanggal semua vendor yang menerima. Dipanggil saat DP berhasil dibayar. */
+    public function kunciTanggal(int $idPesananInduk): int
+    {
+        $subs = DB::table('sub_pesanan')
+            ->join('acara', 'acara.id_acara', '=', 'sub_pesanan.id_acara')
+            ->where('sub_pesanan.id_pesanan_induk', $idPesananInduk)
+            ->where('sub_pesanan.status', 'diterima')
+            ->select('sub_pesanan.id_sub_pesanan', 'sub_pesanan.id_vendor', 'acara.tanggal_acara', 'acara.nama_acara')
+            ->get();
+
+        $jumlah = 0;
+
+        foreach ($subs as $s) {
+            if (DB::table('kalender_ketersediaan')->where('id_sub_pesanan', $s->id_sub_pesanan)->exists()) {
+                continue;
+            }
+
+            DB::table('kalender_ketersediaan')->insert([
+                'id_vendor'      => $s->id_vendor,
+                'id_sub_pesanan' => $s->id_sub_pesanan,
+                'tanggal'        => $s->tanggal_acara,
+                'status'         => 'dipesan',
+                'keterangan'     => 'Acara: ' . $s->nama_acara,
+            ]);
+            $jumlah++;
+        }
+
+        return $jumlah;
+    }
+
     /** Hitung ulang subtotal, total, DP, pelunasan, dan status pesanan. */
     public function hitungUlang(PesananInduk $pesanan): void
     {
