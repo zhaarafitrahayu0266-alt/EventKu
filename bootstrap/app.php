@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Tamu yang membuka halaman wajib-login diarahkan ke halaman masuk
         $middleware->redirectGuestsTo('/masuk');
+        $middleware->validateCsrfTokens(except: ['midtrans/notifikasi']);
 
         // Yang sudah login lalu membuka /masuk atau /daftar diarahkan ke halamannya masing-masing
         $middleware->redirectUsersTo(function (Request $request) {
