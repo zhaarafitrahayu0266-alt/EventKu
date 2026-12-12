@@ -72,6 +72,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:28px 0;border-t
         <a href="{{ route('vendor.dashboard') }}" class="{{ request()->routeIs('vendor.dashboard') ? 'on' : '' }}">Dashboard</a>
         <a href="{{ route('pengajuan.index') }}" class="{{ request()->routeIs('pengajuan.*') ? 'on' : '' }}">Pengajuan Masuk</a>
         <a href="{{ route('paket.index') }}" class="{{ request()->routeIs('paket.*') ? 'on' : '' }}">Paket Layanan</a>
+        @if(Route::has('pendapatan.index'))<a href="{{ route('pendapatan.index') }}" class="{{ request()->routeIs('pendapatan.*') ? 'on' : '' }}">Pendapatan</a>@endif
         @if(Route::has('portofolio.index'))<a href="{{ route('portofolio.index') }}">Portofolio</a>@endif
         @if(Route::has('kalender.index'))<a href="{{ route('kalender.index') }}">Kalender</a>@endif
         @if(Route::has('ulasan.index'))<a href="{{ route('ulasan.index') }}">Ulasan</a>@endif
