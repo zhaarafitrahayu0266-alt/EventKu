@@ -5,6 +5,10 @@
     <h2>Pengajuan masuk</h2>
     <p class="sub">Terima atau tolak pengajuan dari pelanggan. Pelanggan baru bisa membayar DP setelah semua vendor di pesanannya menerima.</p>
 
+    @if($errors->any())
+        <div class="flash err">{{ $errors->first() }}</div>
+    @endif
+
     <div class="tabs">
         <a href="{{ route('pengajuan.index', ['tab' => 'menunggu']) }}" class="{{ $tab === 'menunggu' ? 'on' : '' }}">Menunggu ({{ $jumlah }})</a>
         <a href="{{ route('pengajuan.index', ['tab' => 'diterima']) }}" class="{{ $tab === 'diterima' ? 'on' : '' }}">Diterima</a>
@@ -55,6 +59,14 @@
                             @csrf <button class="btn sm" type="submit">Terima</button>
                         </form>
                     </div>
+                @endif
+
+                @if($tab === 'diterima')
+                    <form method="POST" action="{{ route('pengajuan.batalkan', $p->id_sub_pesanan) }}" onsubmit="return confirm('Batalkan pesanan ini? DP pelanggan akan dikembalikan penuh.')" style="width:100%;margin-top:8px">
+                        @csrf
+                        <input type="text" name="alasan" placeholder="Alasan pembatalan (min. 10 karakter)" required minlength="10" maxlength="255">
+                        <button class="btn bahaya sm" type="submit" style="margin-top:8px">Batalkan pesanan</button>
+                    </form>
                 @endif
             </div>
         </div>

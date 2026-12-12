@@ -17,6 +17,7 @@ use App\Http\Controllers\UlasanVendorController;
 use App\Http\Controllers\Vendor\PendapatanController;
 use App\Http\Controllers\Vendor\DashboardController;
 use App\Http\Controllers\Vendor\PaketLayananController;
+use App\Http\Controllers\Vendor\PembatalanVendorController;
 
 // Beranda
 Route::get('/', fn () => view('beranda', [
@@ -55,6 +56,7 @@ Route::middleware('auth:vendor')->prefix('vendor')->group(function () {
     Route::get('/pengajuan-masuk', [PengajuanMasukController::class, 'index'])->name('pengajuan.index');
     Route::post('/pengajuan-masuk/{id}/terima', [PengajuanMasukController::class, 'terima'])->whereNumber('id')->name('pengajuan.terima');
     Route::post('/pengajuan-masuk/{id}/tolak', [PengajuanMasukController::class, 'tolak'])->whereNumber('id')->name('pengajuan.tolak');
+    Route::post('/pengajuan-masuk/{id}/batalkan', [PembatalanVendorController::class, 'batalkan'])->whereNumber('id')->name('pengajuan.batalkan');
 
     Route::get('/portofolio', [PortofolioController::class, 'index'])->name('portofolio.index');
     Route::post('/portofolio', [PortofolioController::class, 'store'])->name('portofolio.store');
