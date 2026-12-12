@@ -13,6 +13,7 @@ use App\Http\Controllers\Vendor\RegisterController;
 use App\Http\Controllers\Vendor\KalenderController;
 use App\Models\KategoriJasa;
 use App\Http\Controllers\Vendor\PengajuanMasukController;
+use App\Http\Controllers\UlasanVendorController;
 
 // Beranda
 Route::get('/', fn () => view('beranda', [
