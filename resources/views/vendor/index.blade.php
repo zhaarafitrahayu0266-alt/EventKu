@@ -36,8 +36,8 @@
         .ok{background:#dcf1e3;color:#1d5c34;font-size:13px;font-weight:600;padding:10px 14px;border-radius:10px;margin-bottom:20px}
         h1{font-size:26px;font-weight:800;letter-spacing:-.3px}
         .ket{font-size:13px;color:var(--muted);margin:6px 0 22px}
-        .filter{display:flex;gap:10px;background:var(--soft);padding:10px;border-radius:14px;margin-bottom:28px}
-        .filter select,.filter input{flex:1;min-width:0;height:46px;border:0;border-radius:10px;background:#fff;padding:0 14px;font:inherit;font-size:13px;color:var(--ink);outline:none}
+        .filter{display:flex;flex-wrap:wrap;gap:10px;background:var(--soft);padding:10px;border-radius:14px;margin-bottom:28px}
+        .filter select,.filter input{flex:1;min-width:140px;height:46px;border:0;border-radius:10px;background:#fff;padding:0 14px;font:inherit;font-size:13px;color:var(--ink);outline:none}
         .filter select:focus,.filter input:focus{box-shadow:0 0 0 2px var(--brand)}
         .filter .btn{height:46px;padding:0 28px}
         .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
@@ -121,6 +121,14 @@
             </select>
             <input name="kota" placeholder="Kota" value="{{ request('kota') }}" aria-label="Kota">
                         <input type="date" name="tanggal" value="{{ request('tanggal') }}" min="{{ date('Y-m-d') }}" aria-label="Tanggal acara">
+            <input type="number" name="harga_min" placeholder="Harga min" min="0" value="{{ request('harga_min') }}" aria-label="Harga minimum">
+            <input type="number" name="harga_max" placeholder="Harga max" min="0" value="{{ request('harga_max') }}" aria-label="Harga maksimum">
+            <select name="rating_min" aria-label="Rating minimum">
+                <option value="">Semua rating</option>
+                @foreach([4, 3, 2] as $r)
+                    <option value="{{ $r }}" @selected(request('rating_min') == $r)>{{ $r }}+ ★</option>
+                @endforeach
+            </select>
             <button class="btn btn-fill">Cari</button>
         </form>
 
@@ -132,6 +140,13 @@
                         <span class="tag">{{ $v->kategori->nama_kategori }}</span>
                         <h3>{{ $v->nama_vendor }}</h3>
                         <div class="kota">{{ $v->kota }}</div>
+                        <div class="kota">
+                            @if($v->ulasan_count)
+                                ★ {{ number_format($v->ulasan_avg_rating, 1) }} ({{ $v->ulasan_count }})
+                            @else
+                                Belum ada ulasan
+                            @endif
+                        </div>                        
                         <div class="harga">
                             @if($v->paket_layanan_min_harga)
                                 Mulai dari <b>Rp {{ number_format($v->paket_layanan_min_harga, 0, ',', '.') }}</b>

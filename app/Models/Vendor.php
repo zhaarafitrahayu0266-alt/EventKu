@@ -31,6 +31,12 @@ class Vendor extends Authenticatable
             return $this->hasMany(SubPesanan::class, 'id_vendor', 'id_vendor'); 
         }
 
+    public function ulasan()
+        {
+            return $this->hasManyThrough(
+            Ulasan::class, SubPesanan::class, 'id_vendor', 'id_sub_pesanan', 'id_vendor', 'id_sub_pesanan');
+        }
+
     public function portofolio()          
         { 
             return $this->hasMany(PortofolioVendor::class, 'id_vendor', 'id_vendor'); 
