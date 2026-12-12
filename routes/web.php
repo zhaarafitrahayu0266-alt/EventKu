@@ -12,6 +12,7 @@ use App\Http\Controllers\Pelanggan\AcaraController;
 use App\Http\Controllers\Pelanggan\RiwayatPesananController;
 use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\KategoriController;
 use App\Http\Controllers\Vendor\RegisterController;
 use App\Http\Controllers\Vendor\KalenderController;
 use App\Models\KategoriJasa;
@@ -90,6 +91,11 @@ Route::middleware('auth:admin')->prefix('admin')->name('admin.')->group(function
     Route::post('/vendor/{id}/status', [PenggunaController::class, 'ubahStatusVendor'])->whereNumber('id')->name('vendor.status');
     Route::get('/pelanggan', [PenggunaController::class, 'pelanggan'])->name('pelanggan.index');
     Route::post('/pelanggan/{id}/status', [PenggunaController::class, 'ubahStatusPelanggan'])->whereNumber('id')->name('pelanggan.status');
+    // ===== Aura: kelola kategori jasa =====
+    Route::get('/kategori', [KategoriController::class, 'index'])->name('kategori.index');
+    Route::post('/kategori', [KategoriController::class, 'store'])->name('kategori.store');
+    Route::put('/kategori/{id}', [KategoriController::class, 'update'])->whereNumber('id')->name('kategori.update');
+    Route::post('/kategori/{id}/status', [KategoriController::class, 'ubahStatus'])->whereNumber('id')->name('kategori.status');
 });
 
 // Sisi pelanggan
