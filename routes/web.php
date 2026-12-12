@@ -17,6 +17,10 @@ use App\Http\Controllers\Vendor\KalenderController;
 use App\Models\KategoriJasa;
 use App\Http\Controllers\Vendor\PengajuanMasukController;
 use App\Http\Controllers\UlasanVendorController;
+use App\Http\Controllers\Vendor\PendapatanController;
+use App\Http\Controllers\Vendor\DashboardController;
+use App\Http\Controllers\Vendor\PaketLayananController;
+use App\Http\Controllers\Vendor\PembatalanVendorController;
 use App\Http\Controllers\PembatalanController;
 
 // Beranda
@@ -51,15 +55,31 @@ Route::post('/midtrans/notifikasi', [PembayaranController::class, 'notifikasi'])
 
 // Sisi vendor
 Route::middleware('auth:vendor')->prefix('vendor')->group(function () {
-Route::redirect('/', '/vendor/pengajuan-masuk')->name('vendor.pengajuan');
+    Route::redirect('/', '/vendor/dashboard')->name('vendor.pengajuan');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('vendor.dashboard');
+
     Route::get('/pengajuan-masuk', [PengajuanMasukController::class, 'index'])->name('pengajuan.index');
     Route::post('/pengajuan-masuk/{id}/terima', [PengajuanMasukController::class, 'terima'])->whereNumber('id')->name('pengajuan.terima');
-    Route::post('/pengajuan-masuk/{id}/tolak', [PengajuanMasukController::class, 'tolak'])->whereNumber('id')->name('pengajuan.tolak');    Route::get('/portofolio', [PortofolioController::class, 'index'])->name('portofolio.index');
+    Route::post('/pengajuan-masuk/{id}/tolak', [PengajuanMasukController::class, 'tolak'])->whereNumber('id')->name('pengajuan.tolak');
+    Route::post('/pengajuan-masuk/{id}/batalkan', [PembatalanVendorController::class, 'batalkan'])->whereNumber('id')->name('pengajuan.batalkan');
+
+    Route::get('/portofolio', [PortofolioController::class, 'index'])->name('portofolio.index');
     Route::post('/portofolio', [PortofolioController::class, 'store'])->name('portofolio.store');
     Route::delete('/portofolio/{portofolio}', [PortofolioController::class, 'destroy'])->name('portofolio.destroy');
 
     Route::get('/kalender', [KalenderController::class, 'index'])->name('kalender.index');
     Route::post('/kalender/toggle', [KalenderController::class, 'toggle'])->name('kalender.toggle');
+
+    Route::get('/pendapatan', [PendapatanController::class, 'index'])->name('pendapatan.index');
+    Route::post('/pendapatan/rekening', [PendapatanController::class, 'simpanRekening'])->name('pendapatan.rekening');
+    Route::post('/pendapatan/ajukan', [PendapatanController::class, 'ajukan'])->name('pendapatan.ajukan');
+
+        Route::get('/paket', [PaketLayananController::class, 'index'])->name('paket.index');
+    Route::get('/paket/tambah', [PaketLayananController::class, 'create'])->name('paket.create');
+    Route::post('/paket', [PaketLayananController::class, 'store'])->name('paket.store');
+    Route::get('/paket/{id}/ubah', [PaketLayananController::class, 'edit'])->whereNumber('id')->name('paket.edit');
+    Route::put('/paket/{id}', [PaketLayananController::class, 'update'])->whereNumber('id')->name('paket.update');
+    Route::delete('/paket/{id}', [PaketLayananController::class, 'destroy'])->whereNumber('id')->name('paket.destroy'); 
 });
 
 // Sisi admin

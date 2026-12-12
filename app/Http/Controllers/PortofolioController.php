@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\PortofolioRequest;
 use App\Models\PortofolioVendor;
-use App\Models\Vendor;
 use Illuminate\Support\Facades\Storage;
 
 class PortofolioController extends Controller
@@ -12,16 +11,12 @@ class PortofolioController extends Controller
     private const BATAS = 12;
 
     /**
-     * Mencari id_vendor milik akun yang sedang login.
-     * Vendor dicocokkan dengan akun lewat email yang sama.
+     * Mengambil id_vendor dari vendor yang sedang login (guard "vendor").
      */
     private function idVendor(): int
     {
-        $user = auth()->user();
-        abort_unless($user && strtolower($user->role ?? '') === 'vendor', 403, 'Halaman ini hanya untuk vendor.');
-
-        $id = Vendor::where('email', $user->email)->value('id_vendor');
-        abort_if(! $id, 403, 'Data vendor untuk akun ini belum ditemukan.');
+        $id = auth('vendor')->id();
+        abort_if(! $id, 403, 'Halaman ini hanya untuk vendor.');
 
         return (int) $id;
     }

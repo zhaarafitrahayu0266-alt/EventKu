@@ -53,9 +53,9 @@ class VendorController extends Controller
                 $max = PHP_INT_MAX;
             }
             $q->whereHas('paketLayanan', fn ($p) => $p->where('status_aktif', true)->whereBetween('harga', [$min, $max]));
-        }        
+        }
 
-        $q  ->withMin(['paketLayanan' => fn ($p) => $p->where('status_aktif', true)], 'harga')
+        $q->withMin(['paketLayanan' => fn ($p) => $p->where('status_aktif', true)], 'harga')
             ->withAvg('ulasan', 'rating')
             ->withCount('ulasan');
 
@@ -65,7 +65,8 @@ class VendorController extends Controller
 
         $vendors = $q->get();
 
-        return view('vendor.index', ['kategoriJasas' => $kategori, 'vendors' => $vendors]);    }
+        return view('vendor.index', ['kategoriJasas' => $kategori, 'vendors' => $vendors]);
+    }
 
     public function show($id)
     {
