@@ -9,6 +9,7 @@ use App\Http\Controllers\ProfilPelangganController;
 use App\Http\Controllers\PortofolioController;
 use App\Http\Controllers\KalenderPublikController;
 use App\Http\Controllers\Pelanggan\AcaraController;
+use App\Http\Controllers\Pelanggan\RiwayatPesananController;
 use App\Http\Controllers\Vendor\RegisterController;
 use App\Http\Controllers\Vendor\KalenderController;
 use App\Models\KategoriJasa;
@@ -86,4 +87,7 @@ Route::middleware('auth:pelanggan')->group(function () {
         Route::post('/{acara}/ajukan', [AcaraController::class, 'ajukan'])->name('ajukan');
         Route::post('/{acara}/bayar-dp', [PembayaranController::class, 'bayarDp'])->name('bayar-dp');
     });
+
+    // ===== Aura: riwayat pesanan pelanggan =====
+    Route::get('/riwayat', [RiwayatPesananController::class, 'index'])->name('riwayat.index');
 });
