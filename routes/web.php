@@ -18,7 +18,7 @@ use App\Models\KategoriJasa;
 use App\Http\Controllers\Vendor\PengajuanMasukController;
 use App\Http\Controllers\UlasanVendorController;
 use App\Http\Controllers\Vendor\PendapatanController;
-use App\Http\Controllers\Vendor\DashboardController;
+use App\Http\Controllers\Vendor\DashboardController as VendorDashboardController;
 use App\Http\Controllers\Vendor\PaketLayananController;
 use App\Http\Controllers\Vendor\PembatalanVendorController;
 use App\Http\Controllers\PembatalanController;
@@ -56,8 +56,7 @@ Route::post('/midtrans/notifikasi', [PembayaranController::class, 'notifikasi'])
 // Sisi vendor
 Route::middleware('auth:vendor')->prefix('vendor')->group(function () {
     Route::redirect('/', '/vendor/dashboard')->name('vendor.pengajuan');
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('vendor.dashboard');
-
+Route::get('/dashboard', [VendorDashboardController::class, 'index'])->name('vendor.dashboard');
     Route::get('/pengajuan-masuk', [PengajuanMasukController::class, 'index'])->name('pengajuan.index');
     Route::post('/pengajuan-masuk/{id}/terima', [PengajuanMasukController::class, 'terima'])->whereNumber('id')->name('pengajuan.terima');
     Route::post('/pengajuan-masuk/{id}/tolak', [PengajuanMasukController::class, 'tolak'])->whereNumber('id')->name('pengajuan.tolak');
