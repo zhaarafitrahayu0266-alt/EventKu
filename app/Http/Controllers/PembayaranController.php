@@ -50,7 +50,9 @@ class PembayaranController extends Controller
         if (! $pesanan || $pesanan->status !== 'menunggu_dp') {
             return back()->with('error', 'DP belum bisa dibayar. Tunggu semua vendor menerima.');
         }
-
+        if (app(\App\Services\PesananService::class)->adaBentrokTanggal($pesanan->id_pesanan_induk)) {
+            return back()->with('error', 'Tanggal acara sudah diambil pelanggan lain untuk salah satu vendor. Ganti vendor atau tanggal.');
+        }
         return $this->mulaiPembayaran($acara, $pesanan, 'dp', (int) round($pesanan->nominal_dp));
     }
 
@@ -187,6 +189,11 @@ class PembayaranController extends Controller
                         'status'                => 'dp_dibayar',
                         'jatuh_tempo_pelunasan' => self::jatuhTempo(Acara::findOrFail($pesanan->id_acara)),
                     ]);
+                                        try {
+                        app(\App\Services\PesananService::class)->kunciTanggal($pesanan->id_pesanan_induk);
+                    } catch (\Throwable $e) {
+                        report($e); // pembayaran tetap tercatat
+                    }
                 } elseif ($bayar->jenis_pembayaran === 'pelunasan' && $pesanan->status === 'dp_dibayar') {
                     PesananInduk::where('id_pesanan_induk', $pesanan->id_pesanan_induk)->update([
                         'status'        => 'lunas',
