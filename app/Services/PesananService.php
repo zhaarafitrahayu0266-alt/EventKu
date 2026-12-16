@@ -58,7 +58,7 @@ class PesananService
         }
         if (! $paket->status_aktif) {
             throw new RuntimeException('Paket ini sedang tidak tersedia.');
-        }
+        } 
 
         $vendor = $paket->vendor;
         if (! $vendor || ! $vendor->status_aktif) {
